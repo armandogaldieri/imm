@@ -1,4 +1,4 @@
-const CACHE = 'imm-1fc37245c019';
+const CACHE = 'imm-8c93cc25555b';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 self.addEventListener('install', e => e.waitUntil(
