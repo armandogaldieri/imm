@@ -1,0 +1,1993 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2457d6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>IMM Planning – Conteggio interventi</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1c2230; --muted:#6b7385; --line:#e3e6ec;
+    --accent:#2457d6; --accent-ink:#fff; --warn:#c2570c; --ok:#17803d;
+    --s5:#fde9a8; --s7:#cfe3f3; --s8:#f1c3d9; --sx:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 20px}
+  header h1{font-size:17px;margin:0 8px 0 0;white-space:nowrap}
+  nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+  nav button{border:0;background:none;padding:8px 14px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
+  nav button.on{background:#e8eefc;color:var(--accent);font-weight:600}
+  .btn{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer;color:var(--ink)}
+  .btn:hover{background:#f0f2f6}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.primary:hover{background:#1c47b3}
+  .btn.danger{color:#b42318}
+  .btn.sm{padding:4px 10px;font-size:13px}
+  .btn:disabled{opacity:.5;cursor:default}
+  main{max-width:1200px;margin:0 auto;padding:20px}
+  h2{font-size:18px;margin:26px 0 10px}
+  h2:first-child{margin-top:0}
+  .muted{color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .fcard{cursor:pointer;border-top:4px solid var(--c,#999);transition:box-shadow .15s}
+  .fcard:hover{box-shadow:0 4px 14px rgba(20,30,60,.12)}
+  .fcard .name{font-weight:600;font-size:16px}
+  .fcard .tot{font-size:38px;font-weight:700;line-height:1.1;margin-top:4px}
+  .fcard .sub{color:var(--muted);font-size:13px}
+  .tbl-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%}
+  th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#fafbfc;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td.c,th.c{text-align:center}
+  .stepper{display:inline-flex;align-items:center;gap:6px}
+  .stepper button{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px;line-height:1;padding:0}
+  .stepper button:hover{background:#eef1f6}
+  .stepper .n{min-width:26px;text-align:center;font-weight:700;font-size:16px;cursor:pointer;border-radius:5px;padding:0 2px}
+  .stepper .n:hover{background:#eef1f6}
+  .adj .n{color:var(--warn)}
+  .cum{font-size:12px;color:var(--muted);margin-top:2px}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#fff3e6;color:var(--warn);margin-left:4px;cursor:pointer}
+  .chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;margin:2px 3px 2px 0;background:var(--sx);color:#222;white-space:nowrap}
+  .chip.s5{background:var(--s5)} .chip.s7{background:var(--s7)} .chip.s8{background:var(--s8)}
+  .sala-cell{min-width:200px}
+  .sala-h{margin-top:6px}
+  .case{border-left:4px solid #c9ced8;background:#fff;border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:4px 8px;margin:4px 0;cursor:pointer;font-size:13px;line-height:1.3}
+  .case:hover{box-shadow:0 1px 8px rgba(20,30,60,.22)}
+  .case.s5{border-left-color:#e0b200;background:#fffbe9} .case.s7{border-left-color:#6aa6d6;background:#f1f7fc} .case.s8{border-left-color:#d86aa3;background:#fdf1f7}
+  .case .pm{font-size:10px;font-weight:700;color:var(--muted);margin-right:5px;letter-spacing:.03em}
+  .case .muted{font-size:12px}
+  .stars{display:inline-flex;align-items:center;flex-wrap:nowrap;margin-top:4px;white-space:nowrap}
+  .stars .st{border:0;background:none;padding:0;width:15px;font-size:16px;line-height:1.2;color:#cfd3dc;cursor:pointer}
+  .stars .st.on{color:#f2b01e} .stars .st:hover{transform:scale(1.25)}
+  .stars .stn{font-size:11px;color:var(--muted);margin-left:5px}
+  td .stars{margin-top:0}
+  input.case-ref{display:block;width:100%;min-width:130px;font-size:12px;padding:2px 6px;margin-top:4px;cursor:text}
+  td input.case-ref{margin-top:0;width:150px;font-size:13px;padding:4px 7px}
+  .badge{display:inline-block;min-width:19px;padding:0 5px;border-radius:99px;background:#e8590c;color:#fff;font-size:12px;font-weight:700;text-align:center}
+  .fu-banner{background:#fff1e6;border:1px solid #f5b78a;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px}
+  .checks label{font-weight:400;display:flex;gap:6px;align-items:center;margin:0}
+  .field .checks input{width:auto} .field .fu-t select,.field .fu-t input,.field .row select{width:auto}
+  .di{margin-bottom:10px;padding:12px 16px}
+  .di-h{display:flex;gap:10px;align-items:center}
+  .chip.k-note{background:#fff3c4} .chip.k-mine{background:#dfe9ff;color:#1c3f94} .chip.k-others{background:#e5e7eb}
+  .pbw{display:flex;align-items:center;gap:8px;min-width:150px}
+  .pb{flex:1;height:9px;background:#e6e9f0;border-radius:99px;overflow:hidden;min-width:70px}
+  .pb i{display:block;height:100%;background:var(--ok);border-radius:99px}
+  .dl{font-weight:700;color:var(--muted)} .dl.pos{color:var(--ok)} .dl.neg{color:#c92a2a}
+  tr.me td{background:#eef3ff} td.me-c,th.me-c{background:#eef3ff}
+  .sm{font-size:11px;color:var(--muted);white-space:nowrap}
+  details summary{list-style:revert}
+  .cm{font-size:12px;color:#3d3d3d;background:#fff6c9;border-radius:5px;padding:2px 6px;margin-top:4px;white-space:pre-wrap}
+  .acts{margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .donebtn{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:12px;padding:1px 8px;cursor:pointer;color:var(--muted)}
+  .donebtn:hover{background:#eef1f6}
+  .donebtn.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+  .cbtn{border:0;background:none;font-size:12px;color:var(--accent);cursor:pointer;padding:1px 4px}
+  .cbtn:hover{text-decoration:underline}
+  .addc{border:1px dashed #c9ced8;background:none;border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px;padding:1px 8px;margin-top:4px}
+  .addc:hover{background:#eef1f6}
+  .numbtn{min-width:36px;border:0;background:#eef3ff;color:var(--accent);font:inherit;font-weight:700;font-size:16px;border-radius:8px;padding:3px 10px;cursor:pointer}
+  .numbtn:hover{background:var(--accent);color:#fff}
+  .rb{display:inline-flex;align-items:center;gap:4px;margin:0 5px}
+  .rb i{font-style:normal;font-size:11px;font-weight:700;color:var(--muted)}
+  .dn{font-size:12px;color:var(--ok);font-weight:600;margin-top:3px}
+  input.chk{width:20px;height:20px;cursor:pointer;accent-color:var(--ok)}
+  .ptab tr.grp td{background:#f0f2f6;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .ptab tr.sumrow td{background:#fafbfc;border-top:2px solid var(--line)}
+  .today{background:#fffbe8}
+  select,input[type=text],input[type=password],input[type=date],input[type=number],textarea,input:not([type]){font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);max-width:100%}
+  textarea{width:100%;min-height:70px}
+  dialog{border:0;border-radius:14px;padding:0;width:min(1000px,96vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(15,20,35,.45)}
+  .dlg-h{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+  .dlg-h h3{margin:0;font-size:18px}
+  .dlg-b{padding:16px 20px;overflow:auto;max-height:calc(92vh - 130px)}
+  .dlg-f{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:#fff}
+  .icon{border:0;background:none;cursor:pointer;font-size:16px;color:var(--muted);padding:4px 8px;border-radius:6px}
+  .icon:hover{background:#eef1f6}
+  table.ed td{padding:4px 5px} table.ed input{width:100%} table.ed .e-sala,table.ed .e-op{width:62px}
+  table.ed .e-proc{min-width:170px} table.ed .e-fel{min-width:150px}
+  .week-block{margin:0 0 18px}
+  .week-block h4{margin:0 0 6px;font-size:15px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:30px;text-align:center;color:var(--muted);cursor:pointer}
+  .drop.over{border-color:var(--accent);background:#eef3ff}
+  .warn{background:#fff3e6;color:#7a3a07;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+  .err{background:#fde8e8;color:#8a1c1c;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px;white-space:pre-wrap}
+  .ok{background:#e6f6ec;color:#14532d;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .field{margin:0 0 14px} .field label{display:block;font-weight:600;margin-bottom:4px}
+  .field input,.field select{width:100%;max-width:520px}
+  .legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:13px}
+  .legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2230;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+  #toast.show{opacity:1}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #cbd3e6;border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  nav .ns{display:none}
+  .mday{margin:0 0 18px}
+  .mday h3{margin:0 0 4px;font-size:15px}
+  .mday.today h3{color:var(--accent)}
+  .mday.today{background:#fffbe8;border-radius:10px;padding:8px;margin-left:-8px;margin-right:-8px}
+  /* ---------- telefono ---------- */
+  @media (max-width:700px){
+    header{padding:8px 12px;gap:8px;flex-wrap:nowrap}
+    header h1{flex:1;font-size:16px;margin:0}
+    .uptext{display:none}
+    /* menu in basso */
+    nav{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-wrap:nowrap;gap:0;overflow-x:auto;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));scrollbar-width:none}
+    nav::-webkit-scrollbar{display:none}
+    nav button{flex:1 0 66px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 4px;position:relative}
+    nav button[data-t="sale"]{order:-1}
+    nav .ni{font-size:19px;line-height:1.2} nav .nf{display:none} nav .ns{display:block;font-size:11px;white-space:nowrap}
+    nav .badge{position:absolute;top:1px;right:8px}
+    main{padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
+    h2{font-size:17px}
+    #toast{bottom:90px;width:max-content;max-width:92vw}
+    input,select,textarea{font-size:16px !important}
+    .row select,.row input[type=text]{max-width:100%}
+    .btn{padding:10px 14px}
+    .btn.sm{padding:8px 12px;font-size:14px}
+    .cards{grid-template-columns:1fr 1fr;gap:8px}
+    .card{padding:12px}
+    div.card{overflow-x:auto}
+    .card>svg{min-width:560px}
+    /* tabelle larghe: la prima colonna resta ferma mentre scorri */
+    th,td{padding:8px}
+    .tbl-wrap table:not(.ed) tr>*:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line);max-width:140px}
+    .tbl-wrap table:not(.ed) thead tr>*:first-child{background:#fafbfc}
+    .tbl-wrap table tr.me>*:first-child{background:#eef3ff}
+    .tbl-wrap table tr.grp>*:first-child{position:static;background:#f0f2f6;max-width:none}
+    /* pulsanti a misura di dito */
+    .case{font-size:15px;padding:8px 10px;margin:6px 0}
+    .case .muted,.cm{font-size:13px}
+    .donebtn{font-size:14px;padding:7px 16px}
+    .cbtn{font-size:14px;padding:7px 6px}
+    .addc{font-size:14px;padding:8px 16px}
+    .stars .st{width:27px;font-size:26px;line-height:1.35}
+    td .stars .st{width:24px;font-size:23px}
+    .stepper button{width:32px;height:32px}
+    input.chk{width:26px;height:26px}
+    .numbtn{padding:6px 10px}
+    /* finestre a tutto schermo */
+    dialog{width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;border-radius:0}
+    .dlg-b{max-height:calc(100vh - 135px);max-height:calc(100dvh - 135px);padding:12px}
+    .dlg-h,.dlg-f{padding:10px 12px}
+    .dlg-f{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🩺 IMM Planning</h1>
+  <nav id="nav"></nav>
+  <button class="btn" id="syncbtn" data-act="syncnow" style="display:none">☁️</button>
+  <button class="btn primary" data-act="upload">📷 <span class="uptext">Carica foto</span></button>
+</header>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   Dati e utilità
+   ============================================================ */
+const LS = 'imm-planning-v1';
+const DAYS   = ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
+const DAYS_S = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
+const COLORS = ['#2457d6','#d6336c','#2f9e44','#e8590c','#7048e8','#0c8599','#a61e4d','#5c7cfa'];
+const DEFAULT_FELLOWS = []; // i nomi si aggiungono da soli con le importazioni (nessun dato personale nel codice)
+const DEFAULT_MAJOR = ['PR', 'Nephrectomie partielle'];
+
+let uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (s, r = document) => r.querySelector(s);
+/* uniformazione: sigla operatore sempre MAIUSCOLA e senza spazi in più; nomi intervento senza spazi doppi */
+const normOp = s => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
+/* nomi diversi dello stesso intervento → un nome solo */
+const PROC_ALIAS = {'lithotritie vessie': 'Lithotritie', 'nfu open': 'NFU'};
+const normProc = s => { const n = String(s || '').replace(/\s+/g, ' ').trim(); return PROC_ALIAS[n.toLowerCase()] || n; };
+/* se il nome esiste già (anche scritto con maiuscole diverse) usa quello, così "holep" diventa "HoLEP" */
+function canonProc(s) {
+  const n = normProc(s), l = n.toLowerCase();
+  for (const w of Object.values(S.weeks)) for (const e of w.entries) if (e.procedure.toLowerCase() === l) return e.procedure;
+  return n;
+}
+
+/* stato iniziale: vuoto (i dati arrivano da Excel/foto, backup o sincronizzazione) */
+function seed() {
+  return {
+    settings: {apiKey: '', model: 'claude-sonnet-5-5'},
+    fellows: [...DEFAULT_FELLOWS], major: [...DEFAULT_MAJOR], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando',
+    weeks: {}
+  };
+}
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.weeks) { j.settings ||= {apiKey:'', model:'claude-sonnet-5-5'}; j.fellows ||= [...DEFAULT_FELLOWS]; j.major ||= [...DEFAULT_MAJOR]; j.done ||= {}; j.cc ||= {}; j.refs ||= {}; j.notes ||= []; j.me ||= 'Armando';
+    // le chiavi di spunte, commenti e codici contengono il nome dell'intervento: le sposto sul nome unificato
+    ['done', 'cc', 'refs'].forEach(st => Object.keys(j[st]).forEach(k => {
+      const p = k.split('|'), a = PROC_ALIAS[p[4]]; if (!a) return;
+      p[4] = a.toLowerCase(); let nk = p.join('|');
+      while (j[st][nk] !== undefined) { p[6] = String(+p[6] + 1); nk = p.join('|'); }
+      j[st][nk] = j[st][k]; delete j[st][k];
+    }));
+    // uniforma anche i dati già salvati
+    Object.values(j.weeks).forEach(w => (w.entries || []).forEach(e => { e.operator = normOp(e.operator); e.procedure = normProc(e.procedure); }));
+    Object.values(j.done).forEach(r => { if (r.snap) { r.snap.operator = normOp(r.snap.operator); r.snap.procedure = normProc(r.snap.procedure); } });
+    return j; } } catch (e) {}
+  return seed();
+}
+let S = load();
+function save() { if (window.onDataSaved) window.onDataSaved(); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('⚠️ Impossibile salvare nel browser'); } }
+
+/* date (tutto in UTC per evitare problemi di fuso) */
+const dayDate = (wk, i) => { const d = new Date(wk + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + i); return d; };
+const p2 = n => String(n).padStart(2, '0');
+const fmtDM = d => p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1);
+const fmtDMY = d => fmtDM(d) + '/' + d.getUTCFullYear();
+const weekLabel = wk => fmtDM(dayDate(wk, 0)) + '–' + fmtDMY(dayDate(wk, 6));
+const weekShort = wk => fmtDM(dayDate(wk, 0)) + '–' + fmtDM(dayDate(wk, 6));
+const todayISO = () => { const n = new Date(); return n.getFullYear() + '-' + p2(n.getMonth() + 1) + '-' + p2(n.getDate()); };
+const weeksSorted = () => Object.keys(S.weeks).sort();
+
+function currentWeekKey() {
+  const ws = weeksSorted(); if (!ws.length) return null;
+  const t = new Date(todayISO() + 'T00:00:00Z').getTime();
+  for (const wk of ws) { const a = dayDate(wk, 0).getTime(), b = dayDate(wk, 6).getTime(); if (t >= a && t <= b) return wk; }
+  const up = ws.find(wk => dayDate(wk, 0).getTime() > t);
+  return up || ws[ws.length - 1];
+}
+const isCurrentWeek = wk => { const t = new Date(todayISO() + 'T00:00:00Z').getTime(); return t >= dayDate(wk,0).getTime() && t <= dayDate(wk,6).getTime(); };
+
+/* conteggi */
+const entryCount = (wk, f) => S.weeks[wk].entries.filter(e => e.fellows.includes(f)).length;
+const adjOf = (wk, f) => (S.weeks[wk].adj && S.weeks[wk].adj[f]) || 0;
+const weekCount = (wk, f) => Math.max(0, entryCount(wk, f) + adjOf(wk, f));
+function cumulative(f) { let c = 0; const out = {}; for (const wk of weeksSorted()) { c += weekCount(wk, f); out[wk] = c; } return out; }
+const total = f => { const w = weeksSorted(); return w.length ? cumulative(f)[w[w.length - 1]] : 0; };
+const colorOf = f => COLORS[S.fellows.indexOf(f) % COLORS.length] || '#888';
+const salaClass = s => ({'5':'s5','7':'s7','8':'s8'}[String(s)] || '');
+
+function parseFellows(str) {
+  return String(str).split(/[,/;+&]/).map(s => s.trim()).filter(Boolean).map(n => {
+    const l = n.toLowerCase();
+    return S.fellows.find(f => f.toLowerCase() === l)
+      || (n.length >= 4 && S.fellows.find(f => f.length >= 4 && lev(f.toLowerCase(), l) <= 1)) // tollera un errore di una lettera nel nome
+      || n;
+  });
+}
+function lev(a, b) {
+  const d = Array.from({length: a.length + 1}, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+/* ============================================================
+   UI base
+   ============================================================ */
+let tab = 'home', selWeek = currentWeekKey();
+const TABS = [['home','📊 Panoramica'], ['proc','🔪 Interventi'], ['mine','📈 Le mie statistiche'], ['diary','📓 Diario'], ['fu','🔬 FU'], ['sale','🏥 Sale della settimana'], ['weeks','🗓️ Settimane'], ['settings','⚙️ Impostazioni']];
+
+const SHORT = {home: 'Totali', mine: 'Statistiche', sale: 'Sale', settings: 'Opzioni'};
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+function render() {
+  const due = fuItems().filter(x => x.status === 'due').length;
+  $('#nav').innerHTML = TABS.map(([k, l]) => {
+    const i = l.indexOf(' '), name = l.slice(i + 1);
+    return `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-t="${k}"><span class="ni">${l.slice(0, i)}</span> <span class="nf">${name}</span><span class="ns">${SHORT[k] || name}</span>${k === 'fu' && due ? ` <span class="badge">${due}</span>` : ''}</button>`;
+  }).join('');
+  const onBtn = $('#nav .on'); if (onBtn && isPhone()) onBtn.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  if (!S.weeks[selWeek]) selWeek = currentWeekKey();
+  const banner = due && tab !== 'fu' ? `<div class="fu-banner">🔬 Hai <b>${due}</b> follow-up da compilare. <button class="btn sm primary" data-act="tab" data-t="fu">Compila</button></div>` : '';
+  // ridisegnando la stessa scheda, le tabelle larghe restano dove le avevi fatte scorrere
+  const scroll = render.last === tab ? [...document.querySelectorAll('#view .tbl-wrap')].map(e => e.scrollLeft) : [];
+  render.last = tab;
+  const syncBanner = syncReady() && canSyncHere() && !tokenValid() ? `<div class="fu-banner" style="background:#eaf1ff;border-color:#b9cdf5">☁️ Allinea i dati con gli altri dispositivi <button class="btn sm primary" data-act="syncnow">Sincronizza</button></div>` : '';
+  $('#view').innerHTML = syncBanner + banner + ({home: viewHome, proc: viewProc, mine: viewMine, diary: viewDiary, fu: viewFu, sale: viewSale, weeks: viewWeeks, settings: viewSettings})[tab]();
+  document.querySelectorAll('#view .tbl-wrap').forEach((e, i) => { if (scroll[i]) e.scrollLeft = scroll[i]; });
+  if (tab === 'home') drawChart();
+}
+const dlg = () => $('#dlg');
+function openDlg(title, body, footer = '') {
+  dlgRefresh = null;
+  dlg().innerHTML = `<div class="dlg-h"><h3>${title}</h3><button class="icon" data-act="close">✕</button></div><div class="dlg-b">${body}</div>${footer ? `<div class="dlg-f">${footer}</div>` : ''}`;
+  if (!dlg().open) dlg().showModal();
+}
+const closeDlg = () => { dlgRefresh = null; if (dlg().open) dlg().close(); };
+
+/* ============================================================
+   Panoramica
+   ============================================================ */
+function viewHome() {
+  const ws = weeksSorted();
+  if (!ws.length) return `<div class="card">Nessuna settimana caricata. Premi <b>📷 Carica foto</b> per iniziare.</div>`;
+  const last = ws[ws.length - 1];
+  const fellows = S.fellows;
+  const cards = fellows.map(f => `
+    <div class="card fcard" style="--c:${colorOf(f)}" data-act="fellow" data-f="${esc(f)}">
+      <div class="name">${esc(f)}</div>
+      <div class="tot">${total(f)}</div>
+      <div class="sub">interventi totali · +${weekCount(last, f)} sett. ${weekShort(last)}</div>
+    </div>`).join('');
+  const head = ws.map(wk => `<th class="c">${weekShort(wk)}<div style="font-weight:400;text-transform:none;letter-spacing:0">${dayDate(wk,0).getUTCFullYear()}</div></th>`).join('');
+  const rows = fellows.map(f => {
+    const cum = cumulative(f);
+    const cells = ws.map(wk => {
+      const a = adjOf(wk, f), n = weekCount(wk, f);
+      return `<td class="c ${a ? 'adj' : ''}">
+        <div class="stepper"><button data-act="adj" data-wk="${wk}" data-f="${esc(f)}" data-d="-1" title="−1">−</button>
+        <span class="n" data-act="setn" data-wk="${wk}" data-f="${esc(f)}" title="Clicca per scrivere il numero">${n}</span>
+        <button data-act="adj" data-wk="${wk}" data-f="${esc(f)}" data-d="1" title="+1">+</button></div>
+        <div class="cum">tot. ${cum[wk]}${a ? `<span class="tag" data-act="resetadj" data-wk="${wk}" data-f="${esc(f)}" title="Torna al conteggio automatico (${entryCount(wk, f)})">${a > 0 ? '+' : ''}${a} ✕</span>` : ''}</div></td>`;
+    }).join('');
+    return `<tr><td><b style="color:${colorOf(f)}">●</b> <a href="#" data-act="fellow" data-f="${esc(f)}" style="color:inherit;font-weight:600">${esc(f)}</a></td>${cells}</tr>`;
+  }).join('');
+  return `
+    <h2>Interventi per fellow (cumulati)</h2>
+    <div class="cards">${cards}</div>
+    <h2>Settimana per settimana</h2>
+    <p class="muted" style="margin:-4px 0 10px">Il numero grande è quello della settimana, sotto c'è il cumulato. Usa <b>−</b>/<b>+</b> o clicca il numero per correggerlo a mano; il tag arancione indica una correzione (clic sul tag per tornare al valore automatico).</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Fellow</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <h2>Andamento cumulato</h2>
+    <div class="card" id="chartbox"></div>`;
+}
+function drawChart() {
+  const box = $('#chartbox'); if (!box) return;
+  const ws = weeksSorted();
+  if (ws.length < 2) { box.innerHTML = `<span class="muted">Il grafico appare quando hai almeno 2 settimane caricate.</span>`; return; }
+  const W = 900, H = 260, L = 40, R = 20, T = 14, B = 34;
+  const series = S.fellows.map(f => ({f, c: cumulative(f)}));
+  const max = Math.max(1, ...series.flatMap(s => ws.map(w => s.c[w])));
+  const x = i => L + (W - L - R) * (ws.length === 1 ? .5 : i / (ws.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4); g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ec"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#6b7385">${v}</text>`; }
+  ws.forEach((w, i) => g += `<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="#6b7385">${weekShort(w)}</text>`);
+  series.forEach(s => {
+    g += `<polyline fill="none" stroke="${colorOf(s.f)}" stroke-width="2.5" points="${ws.map((w, i) => x(i) + ',' + y(s.c[w])).join(' ')}"/>`;
+    ws.forEach((w, i) => g += `<circle cx="${x(i)}" cy="${y(s.c[w])}" r="3.5" fill="${colorOf(s.f)}"><title>${esc(s.f)} – ${weekShort(w)}: ${s.c[w]}</title></circle>`);
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>
+    <div class="legend">${S.fellows.map(f => `<span><i style="background:${colorOf(f)}"></i>${esc(f)}</span>`).join('')}</div>`;
+}
+
+/* modifica manuale del numero */
+function adjust(wk, f, d) {
+  const w = S.weeks[wk]; w.adj ||= {};
+  const next = weekCount(wk, f) + d; if (next < 0) return;
+  setCount(wk, f, next);
+}
+function setCount(wk, f, n) {
+  const w = S.weeks[wk]; w.adj ||= {};
+  const a = n - entryCount(wk, f);
+  if (a === 0) delete w.adj[f]; else w.adj[f] = a;
+  save(); render();
+}
+
+/* ============================================================
+   Tabella interventi × fellow
+   ============================================================ */
+let procWeek = 'all';
+const norm = s => String(s).trim().toLowerCase();
+const me = () => S.me || 'Armando';
+const ROLE_NAME = {C: 'Console', A: 'Assistenza'};
+/* ruolo: il primo nome della riga è la console, gli altri (2°, 3°) sono assistenza */
+const roleOf = (e, f) => e.fellows.indexOf(f) === 0 ? 'C' : 'A';
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+function procItems() {
+  const wks = procWeek === 'all' ? weeksSorted() : [procWeek].filter(w => S.weeks[w]);
+  return wks.flatMap(wk => S.weeks[wk].entries.map(e => ({wk, e})));
+}
+const isHolep = e => norm(e.procedure) === 'holep';
+const roleLabel = (e, f) => isHolep(e) ? '—' : ROLE_NAME[roleOf(e, f)];
+const namesHTML = (e, exclude) => e.fellows.filter(x => x !== exclude).map(x => x === e.fellows[0] && !isHolep(e) ? `<b>${esc(x)}</b> <span class="muted">(console)</span>` : esc(x)).join(', ') || '<span class="muted">—</span>';
+
+/* ---- spunte "fatto davvero" (solo per il fellow in S.me) ---- */
+function entryKey(wk, e) {
+  const b = x => [wk, x.day, x.sala, x.period, norm(x.procedure), norm(x.operator)].join('|');
+  const base = b(e); let n = 0;
+  for (const x of S.weeks[wk].entries) { if (x === e) break; if (x.fellows.includes(me()) && b(x) === base) n++; }
+  return base + '|' + n;
+}
+function isDone(wk, e) { const r = S.done[entryKey(wk, e)]; return !!(r && r.done); }
+function toggleDone(wk, id, on) {
+  const e = S.weeks[wk].entries.find(x => x.id === id); if (!e) return;
+  const r = S.done[entryKey(wk, e)] ||= {comment: ''};
+  r.done = on; r.snap = {wk, day: e.day, sala: e.sala, period: e.period, procedure: e.procedure, operator: e.operator, fellows: [...e.fellows]};
+  if (on) r.ts = r.ts || Date.now();
+  save(); render(); refreshDlg();
+}
+const doneRecs = () => Object.entries(S.done).filter(([k, r]) => r.done && r.snap).map(([key, r]) => ({key, ...r}));
+const snapRole = r => r.snap.fellows.indexOf(me()) === 0 ? 'C' : 'A';
+let dlgRefresh = null;
+function refreshDlg() {
+  if (!dlgRefresh || !dlg().open) return;
+  const st = $('.dlg-b', dlg()).scrollTop; dlgRefresh(); $('.dlg-b', dlg()).scrollTop = st;
+}
+
+/* ---- tabella interventi × fellow ---- */
+function viewProc() {
+  if (!weeksSorted().length) return `<div class="card">Nessuna settimana caricata.</div>`;
+  const map = {};
+  const get = name => map[norm(name)] ||= {name, k: norm(name), C: {}, A: {}, tot: 0};
+  get('HoLEP'); (S.major || []).forEach(get);
+  procItems().forEach(({e}) => {
+    const m = get(e.procedure); m.tot++;
+    e.fellows.forEach((f, i) => { const r = i === 0 ? 'C' : 'A'; m[r][f] = (m[r][f] || 0) + 1; });
+  });
+  const majorKeys = (S.major || []).map(norm);
+  const splitKeys = majorKeys.filter(k => k !== 'holep'); // HoLEP: nessuna distinzione console/assistenza
+  const groups = [
+    ['HoLEP', [map['holep']]],
+    ['Interventi maggiori', majorKeys.filter(k => k !== 'holep').map(k => map[k])],
+    ['Altri interventi', Object.values(map).filter(m => m.k !== 'holep' && !majorKeys.includes(m.k)).sort((a, b) => b.tot - a.tot || a.name.localeCompare(b.name))]
+  ].filter(g => g[1].length);
+  // fatti da me, per intervento
+  const dn = {};
+  doneRecs().forEach(r => { if (procWeek !== 'all' && r.snap.wk !== procWeek) return; const o = dn[norm(r.snap.procedure)] ||= {C: 0, A: 0}; o[snapRole(r)]++; });
+
+  const btn = (m, f, r, n) => n ? `<button class="numbtn" data-act="procdet" data-k="${esc(m.k)}" data-f="${esc(f)}" data-r="${r}" title="Vedi dettaglio">${n}</button>` : `<span class="muted">0</span>`;
+  const cell = (m, f) => {
+    const split = splitKeys.includes(m.k);
+    let html;
+    if (split) {
+      const c = f ? (m.C[f] || 0) : sum(m.C), a = f ? (m.A[f] || 0) : sum(m.A);
+      html = `<span class="rb"><i>C</i>${btn(m, f, 'C', c)}</span><span class="rb"><i>A</i>${btn(m, f, 'A', a)}</span>`;
+    } else {
+      html = btn(m, f, '', f ? (m.C[f] || 0) + (m.A[f] || 0) : m.tot);
+    }
+    const d = dn[m.k];
+    if (f === me() && d && d.C + d.A > 0) html += `<div class="dn" title="Interventi che hai spuntato come fatti">✓ ${split ? `C${d.C} · A${d.A}` : d.C + d.A}</div>`;
+    return `<td class="c">${html}</td>`;
+  };
+  const head = S.fellows.map(f => `<th class="c"><b style="color:${colorOf(f)}">●</b> ${esc(f)}${f === me() ? ' <span class="chip">tu</span>' : ''}</th>`).join('');
+  const body = groups.map(([title, list]) => `<tr class="grp"><td colspan="${S.fellows.length + 2}">${title}</td></tr>` +
+    list.map(m => `<tr><td><b>${esc(m.name)}</b></td>${S.fellows.map(f => cell(m, f)).join('')}${cell(m, '')}</tr>`).join('')).join('');
+  const sums = S.fellows.map(f => `<td class="c"><b>${procItems().filter(({e}) => e.fellows.includes(f)).length}</b></td>`).join('');
+  const sel = `<select data-act="procweek"><option value="all" ${procWeek === 'all' ? 'selected' : ''}>Tutte le settimane (cumulato)</option>${weeksSorted().reverse().map(wk => `<option value="${wk}" ${wk === procWeek ? 'selected' : ''}>${weekLabel(wk)}</option>`).join('')}</select>`;
+  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Interventi per fellow</h2>${sel}</div>
+    <p class="muted" style="margin:0 0 10px"><b>C</b> = Console (primo nome) · <b>A</b> = Assistenza (secondo/terzo nome). Clicca un numero per vedere giorno, sala, operatore e con chi. Nella colonna <b>${esc(me())}</b> puoi spuntare gli interventi che hai fatto davvero (compaiono come <span style="color:var(--ok)">✓</span> sotto il numero). Le correzioni manuali dei totali non contano qui.</p>
+    <div class="tbl-wrap"><table class="ptab"><thead><tr><th>Intervento</th>${head}<th class="c">Totale</th></tr></thead><tbody>${body}
+    <tr class="sumrow"><td><b>Totale interventi</b></td>${sums}<td class="c muted">—</td></tr></tbody></table></div>`;
+}
+function openProcDetail(k, f, r) {
+  let list = procItems().filter(({e}) => norm(e.procedure) === k && (!f || e.fellows.includes(f)));
+  if (r) list = list.filter(({e}) => f ? roleOf(e, f) === r : (r === 'C' ? e.fellows.length > 0 : e.fellows.length > 1));
+  list.sort((a, b) => a.wk.localeCompare(b.wk) || a.e.day - b.e.day || (a.e.period === b.e.period ? 0 : a.e.period === 'AM' ? -1 : 1));
+  const name = list.length ? list[0].e.procedure : k;
+  const mine = f === me();
+  const noRole = k === 'holep';
+  const ops = {}, mates = {};
+  list.forEach(({e}) => { if (e.operator) ops[e.operator] = (ops[e.operator] || 0) + 1; e.fellows.filter(x => x !== f).forEach(x => mates[x] = (mates[x] || 0) + 1); });
+  const chips = o => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([x, v]) => `<span class="chip">${esc(x)} × ${v}</span>`).join('') || '<span class="muted">—</span>';
+  const rows = list.map(({wk, e}) => `<tr>
+    ${mine ? `<td class="c"><input type="checkbox" class="chk" data-act="done" data-wk="${wk}" data-id="${e.id}" ${isDone(wk, e) ? 'checked' : ''} title="Spunta se l'hai fatto davvero tu"></td>` : ''}
+    <td>${weekShort(wk)}</td><td>${DAYS_S[e.day]} ${fmtDM(dayDate(wk, e.day))}</td><td><span class="chip ${salaClass(e.sala)}">Sala ${esc(e.sala)}</span></td><td>${e.period === 'AM' ? 'Mattina' : 'Pomeriggio'}</td><td><b>${esc(e.operator || '—')}</b></td>
+    ${f && !noRole ? `<td>${roleLabel(e, f)}</td>` : ''}<td>${namesHTML(e, f)}</td><td>${caseRefInput(wk, e)}</td>${mine ? `<td>${isDone(wk, e) ? starsHTML(entryKey(wk, e)) : '<span class="muted">spunta Fatto</span>'}</td>` : ''}</tr>`).join('');
+  const nDone = mine ? list.filter(({wk, e}) => isDone(wk, e)).length : 0;
+  dlgRefresh = null;
+  openDlg(`${esc(name)} — ${f ? esc(f) : 'tutti i fellow'}${r ? ' · ' + ROLE_NAME[r] : ''} (${list.length})`, `
+    ${mine ? `<div class="ok">Spunta <b>Fatto</b> sugli interventi che hai fatto davvero tu. Fatti finora: <b>${nDone}</b> su ${list.length}. Le spunte alimentano la pagina <b>📈 Le mie statistiche</b>.</div>` : ''}
+    <div class="field"><b>Con operatore (sigla):</b><br>${chips(ops)}</div>
+    ${f ? `<div class="field"><b>Con altri fellow:</b><br>${chips(mates)}</div>` : ''}
+    <div class="tbl-wrap"><table><thead><tr>${mine ? '<th class="c">Fatto</th>' : ''}<th>Settimana</th><th>Giorno</th><th>Sala</th><th>Turno</th><th>Operatore</th>${f && !noRole ? '<th>Tuo ruolo</th>' : ''}<th>${f ? 'Con (altri fellow)' : noRole ? 'Fellow' : 'Fellow (in grassetto la console)'}</th><th>Codice paziente</th>${mine ? '<th>Autovalutazione</th>' : ''}</tr></thead><tbody>${rows}</tbody></table></div>`);
+  dlgRefresh = () => openProcDetail(k, f, r);
+}
+
+/* ============================================================
+   Le mie statistiche
+   ============================================================ */
+function lineSvg(labels, series) {
+  const W = 900, H = 260, L = 40, R = 20, T = 14, B = 34;
+  const max = Math.max(1, ...series.flatMap(s => s.values));
+  const x = i => L + (W - L - R) * (labels.length === 1 ? .5 : i / (labels.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ec"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7385">${v}</text>`; }
+  labels.forEach((l, i) => g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#6b7385">${esc(l)}</text>`);
+  series.forEach(s => {
+    g += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${s.values.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
+    s.values.forEach((v, i) => g += `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${s.color}"><title>${esc(s.name)} – ${esc(labels[i])}: ${v}</title></circle>`);
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
+}
+function barSvg(labels, series) {
+  const W = 900, H = 240, L = 40, R = 20, T = 18, B = 34;
+  const max = Math.max(1, ...series.flatMap(s => s.values));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const gw = (W - L - R) / labels.length, bw = Math.min(46, gw * .7 / series.length);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ec"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7385">${v}</text>`; }
+  labels.forEach((l, i) => {
+    const cx = L + gw * i + gw / 2;
+    g += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#6b7385">${esc(l)}</text>`;
+    series.forEach((s, j) => {
+      const v = s.values[i], bx = cx - bw * series.length / 2 + bw * j;
+      g += `<rect x="${bx}" y="${y(v)}" width="${bw - 3}" height="${H - B - y(v)}" rx="3" fill="${s.color}"><title>${esc(s.name)} – ${esc(l)}: ${v}</title></rect>`;
+      if (v) g += `<text x="${bx + (bw - 3) / 2}" y="${y(v) - 4}" text-anchor="middle" font-size="11" fill="#444">${v}</text>`;
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
+}
+const legend = series => `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+
+/* ---- grafici per le statistiche ---- */
+function stackBarSvg(labels, series) {
+  const W = 900, H = 250, L = 40, R = 20, T = 20, B = 34;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + s.values[i], 0));
+  const max = Math.max(1, ...totals);
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const gw = (W - L - R) / labels.length, bw = Math.min(64, gw * .6);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4); g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ec"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7385">${v}</text>`; }
+  labels.forEach((l, i) => {
+    const cx = L + gw * i + gw / 2; let acc = 0;
+    g += `<text x="${cx}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#6b7385">${esc(l)}</text>`;
+    series.forEach(s => {
+      const v = s.values[i]; if (!v) return;
+      const y0 = y(acc + v), y1 = y(acc);
+      g += `<rect x="${cx - bw / 2}" y="${y0}" width="${bw}" height="${y1 - y0}" fill="${s.color}"><title>${esc(s.name)} – ${esc(l)}: ${v}</title></rect>`;
+      if (y1 - y0 > 15) g += `<text x="${cx}" y="${(y0 + y1) / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${v}</text>`;
+      acc += v;
+    });
+    if (totals[i]) g += `<text x="${cx}" y="${y(totals[i]) - 5}" text-anchor="middle" font-size="11" fill="#444">${totals[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
+}
+function hbarSvg(rows, series) {
+  const rowH = 34, L = 110, R = 50, T = 8, W = 900, H = T + rows.length * rowH + 8;
+  const max = Math.max(1, ...rows.map(r => r.values.reduce((a, b) => a + b, 0)));
+  const sx = v => (W - L - R) * v / max;
+  let g = '';
+  rows.forEach((r, i) => {
+    const y = T + i * rowH; let x = L;
+    g += `<text x="${L - 8}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="13" ${r.me ? 'font-weight="700" fill="#2457d6"' : 'fill="#333"'}>${esc(r.label)}</text>`;
+    r.values.forEach((v, j) => {
+      if (!v) return;
+      g += `<rect x="${x}" y="${y + 4}" width="${sx(v)}" height="${rowH - 10}" fill="${series[j].color}"><title>${esc(r.label)} – ${esc(series[j].name)}: ${v}</title></rect>`;
+      if (sx(v) > 20) g += `<text x="${x + sx(v) / 2}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${v}</text>`;
+      x += sx(v);
+    });
+    g += `<text x="${x + 6}" y="${y + rowH / 2 + 4}" font-size="12" fill="#444">${r.values.reduce((a, b) => a + b, 0)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
+}
+const pctOf = (a, b) => b ? Math.round(100 * a / b) : null;
+const pbar = p => p === null ? '<span class="muted">—</span>' : `<div class="pbw"><div class="pb"><i style="width:${p}%"></i></div><b>${p}%</b></div>`;
+const fmtN = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+const rnd1 = n => Math.round(n * 10) / 10;
+const dlt = n => { const r = rnd1(n); return `<span class="dl ${r > 0 ? 'pos' : r < 0 ? 'neg' : ''}">${r > 0 ? '+' : ''}${fmtN(r)}</span>`; };
+let statRange = 'all', notDoneOpen = false;
+
+function viewMine() {
+  const f = me(), all = weeksSorted();
+  if (!all.length) return `<h2>📈 Le mie statistiche</h2><div class="card">Nessuna settimana caricata.</div>`;
+  if (statRange !== 'all' && !S.weeks[statRange]) statRange = 'all';
+  const wks = statRange === 'all' ? all : [statRange];
+  const T = new Date(todayISO() + 'T00:00:00Z').getTime();
+  const mk = (S.major || []).map(norm).filter(k => k !== 'holep');
+  const catOf = p => { const k = norm(p); return k === 'holep' ? 'H' : mk.includes(k) ? 'M' : 'O'; };
+
+  /* ===== 1. i miei interventi: fatti / non fatti ===== */
+  const mine = [];
+  wks.forEach(wk => S.weeks[wk].entries.forEach(e => {
+    if (!e.fellows.includes(f)) return;
+    const done = isDone(wk, e);
+    mine.push({wk, e, done, due: done || dayDate(wk, e.day).getTime() <= T, role: roleOf(e, f), cat: catOf(e.procedure)});
+  }));
+  const stat = list => {
+    const planned = list.length, done = list.filter(x => x.done).length, notdone = list.filter(x => !x.done && x.due).length;
+    return {planned, done, notdone, todo: planned - done - notdone, pct: pctOf(done, done + notdone)};
+  };
+  const tot = stat(mine), sH = stat(mine.filter(x => x.cat === 'H')), sM = stat(mine.filter(x => x.cat === 'M')),
+    sMC = stat(mine.filter(x => x.cat === 'M' && x.role === 'C')), sMA = stat(mine.filter(x => x.cat === 'M' && x.role === 'A')), sO = stat(mine.filter(x => x.cat === 'O'));
+  const matched = new Set(mine.filter(x => x.done).map(x => entryKey(x.wk, x.e)));
+  const orphan = doneRecs().filter(r => (statRange === 'all' || r.snap.wk === statRange) && !matched.has(r.key)).length;
+
+  const card = (label, big, sub, color) => `<div class="card"><div class="muted">${label}</div><div style="font-size:34px;font-weight:700;line-height:1.15;${color ? 'color:' + color : ''}">${big}</div><div class="sub muted" style="font-size:13px">${sub}</div></div>`;
+  const of = (a, b) => `${a}<span style="font-size:16px;font-weight:500;color:var(--muted)"> su ${b}</span>`;
+  const cards = `<div class="cards">
+    ${card('Pianificati', tot.planned, `già avvenuti ${tot.done + tot.notdone} · ancora da svolgere ${tot.todo}`)}
+    ${card('Fatti', tot.done, 'spuntati da te', 'var(--ok)')}
+    ${card('Non fatti', tot.notdone, 'già avvenuti, non spuntati', tot.notdone ? '#e8590c' : '')}
+    ${card('% fatti', tot.pct === null ? '—' : tot.pct + '%', 'sui già avvenuti', 'var(--accent)')}
+    ${card('HoLEP fatti', of(sH.done, sH.done + sH.notdone), sH.pct === null ? '—' : sH.pct + '%', '#e8590c')}
+    ${card('Maggiori fatti', of(sM.done, sM.done + sM.notdone), `console ${sMC.done}/${sMC.done + sMC.notdone} · assistenza ${sMA.done}/${sMA.done + sMA.notdone}`, '#d6336c')}</div>`;
+
+  const rowC = (name, s, strong) => `<tr${strong ? ' class="me"' : ''}><td>${strong ? '<b>' + name + '</b>' : name}</td><td class="c">${s.planned}</td><td class="c"><b style="color:var(--ok)">${s.done}</b></td>
+    <td class="c" style="${s.notdone ? 'color:#e8590c;font-weight:700' : ''}">${s.notdone}</td><td class="c muted">${s.todo}</td><td>${pbar(s.pct)}</td></tr>`;
+  const catTable = `<div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="c">Pianificati</th><th class="c">Fatti</th><th class="c">Non fatti</th><th class="c">Ancora da svolgere</th><th>% fatti</th></tr></thead><tbody>
+    ${rowC('Totale', tot, true)}${rowC('HoLEP', sH)}${rowC('Interventi maggiori · console', sMC)}${rowC('Interventi maggiori · assistenza', sMA)}${rowC('Altri interventi', sO)}</tbody></table></div>`;
+
+  const wkStats = wks.map(wk => ({wk, ...stat(mine.filter(x => x.wk === wk))}));
+  const wkRows = wkStats.map(s => `<tr><td><b>${weekShort(s.wk)}</b> <span class="muted">${dayDate(s.wk, 0).getUTCFullYear()}</span>${isCurrentWeek(s.wk) ? ' <span class="chip s7">in corso</span>' : dayDate(s.wk, 0).getTime() > T ? ' <span class="chip">futura</span>' : ''}</td>
+    <td class="c">${s.planned}</td><td class="c"><b style="color:var(--ok)">${s.done}</b></td><td class="c" style="${s.notdone ? 'color:#e8590c;font-weight:700' : ''}">${s.notdone}</td><td class="c muted">${s.todo}</td><td>${pbar(s.pct)}</td></tr>`).join('');
+  const wkTable = `<div class="tbl-wrap"><table><thead><tr><th>Settimana</th><th class="c">Pianificati</th><th class="c">Fatti</th><th class="c">Non fatti</th><th class="c">Ancora da svolgere</th><th>% fatti</th></tr></thead><tbody>${wkRows}${wks.length > 1 ? rowC('Totale', tot, true) : ''}</tbody></table></div>`;
+  const stackS = [
+    {name: 'Fatti', color: '#2f9e44', values: wkStats.map(s => s.done)},
+    {name: 'Non fatti', color: '#e8590c', values: wkStats.map(s => s.notdone)},
+    {name: 'Ancora da svolgere', color: '#c9ced8', values: wkStats.map(s => s.todo)}
+  ];
+
+  const nd = mine.filter(x => !x.done && x.due).sort((a, b) => dayDate(a.wk, a.e.day) - dayDate(b.wk, b.e.day) || (a.e.period === b.e.period ? 0 : a.e.period === 'AM' ? -1 : 1));
+  const ndRows = nd.map(x => `<tr><td>${DAYS_S[x.e.day]} ${fmtDMY(dayDate(x.wk, x.e.day))}</td><td><b>${esc(x.e.procedure)}</b></td><td><span class="chip ${salaClass(x.e.sala)}">Sala ${esc(x.e.sala)}</span></td><td>${esc(x.e.operator || '—')}</td><td>${roleLabel(x.e, f)}</td><td>${namesHTML(x.e, f)}</td>
+    <td><button class="donebtn" data-act="donebtn" data-wk="${x.wk}" data-id="${x.e.id}">Fatto?</button></td></tr>`).join('');
+  const ndBlock = `<details id="nd-det" class="card" style="margin-top:12px" ${notDoneOpen ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">Interventi già avvenuti e non spuntati (${nd.length}) — spuntali se li hai fatti</summary>
+    ${nd.length ? `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Data</th><th>Intervento</th><th>Sala</th><th>Operatore</th><th>Ruolo</th><th>Con</th><th></th></tr></thead><tbody>${ndRows}</tbody></table></div>` : '<div class="muted" style="margin-top:8px">Nessuno: hai spuntato tutto.</div>'}</details>`;
+
+  /* ===== 2. confronto con gli altri fellow (sul programma) ===== */
+  const others = S.fellows.filter(x => x !== f), nW = Math.max(1, wks.length);
+  const FM = {}, PR = {};
+  const zero = () => ({tot: 0, H: 0, MC: 0, MA: 0, O: 0});
+  S.fellows.forEach(x => FM[x] = zero()); FM[f] ||= zero();
+  const gp = name => PR[norm(name)] ||= {name, k: norm(name), tot: 0, n: {}, C: {}, A: {}};
+  gp('HoLEP'); (S.major || []).forEach(gp);
+  wks.forEach(wk => S.weeks[wk].entries.forEach(e => {
+    const c = catOf(e.procedure), p = gp(e.procedure); p.tot++;
+    e.fellows.forEach((x, i) => {
+      const m = FM[x]; if (!m) return;
+      m.tot++; if (c === 'H') m.H++; else if (c === 'M') { if (i === 0) m.MC++; else m.MA++; } else m.O++;
+      p.n[x] = (p.n[x] || 0) + 1; const r = i === 0 ? p.C : p.A; r[x] = (r[x] || 0) + 1;
+    });
+  }));
+  const avg = key => others.length ? others.reduce((a, x) => a + FM[x][key], 0) / others.length : 0;
+  const order = [f, ...others.slice().sort((a, b) => FM[b].tot - FM[a].tot || a.localeCompare(b))];
+  const rank = 1 + others.filter(x => FM[x].tot > FM[f].tot).length;
+  const cols = [['tot', 'Totale'], ['pw', 'Media / settimana'], ['H', 'HoLEP'], ['MC', 'Maggiori · console'], ['MA', 'Maggiori · assistenza'], ['O', 'Altri']];
+  const val = (m, k) => k === 'pw' ? m.tot / nW : m[k];
+  const avgv = k => k === 'pw' ? avg('tot') / nW : avg(k);
+  const cmpRows = order.map(x => `<tr class="${x === f ? 'me' : ''}"><td style="white-space:nowrap"><b style="color:${colorOf(x)}">●</b> ${esc(x)}${x === f ? ' <span class="chip">tu</span>' : ''}</td>${cols.map(([k]) => `<td class="c">${fmtN(rnd1(val(FM[x], k)))}</td>`).join('')}</tr>`).join('');
+  const cmpTable = `<div class="tbl-wrap"><table><thead><tr><th>Fellow</th>${cols.map(([, l]) => `<th class="c">${l}</th>`).join('')}</tr></thead><tbody>${cmpRows}
+    <tr class="sumrow"><td><b>Media degli altri</b></td>${cols.map(([k]) => `<td class="c">${fmtN(rnd1(avgv(k)))}</td>`).join('')}</tr>
+    <tr class="sumrow"><td><b>Tu − media degli altri</b></td>${cols.map(([k]) => `<td class="c">${dlt(val(FM[f], k) - avgv(k))}</td>`).join('')}</tr></tbody></table></div>`;
+  const hbar = hbarSvg(order.map(x => ({label: x, me: x === f, values: [FM[x].H, FM[x].MC, FM[x].MA, FM[x].O]})),
+    [{name: 'HoLEP', color: '#e8590c'}, {name: 'Maggiori · console', color: '#d6336c'}, {name: 'Maggiori · assistenza', color: '#e99ab9'}, {name: 'Altri interventi', color: '#9aa3b5'}]);
+  const cntW = (wk, x) => S.weeks[wk].entries.filter(e => e.fellows.includes(x)).length;
+  const vsAvg = barSvg(wks.map(weekShort), [
+    {name: 'Tu', color: '#2457d6', values: wks.map(wk => cntW(wk, f))},
+    {name: 'Media degli altri fellow', color: '#c3c9d6', values: wks.map(wk => others.length ? rnd1(others.reduce((a, x) => a + cntW(wk, x), 0) / others.length) : 0)}]);
+
+  /* ===== 3. differenze per intervento ===== */
+  const ord = p => p.k === 'holep' ? 0 : mk.includes(p.k) ? 1 : 2;
+  const plist = Object.values(PR).filter(p => p.tot > 0 || ord(p) < 2).sort((a, b) => ord(a) - ord(b) || b.tot - a.tot || a.name.localeCompare(b.name));
+  const doneBy = {}; mine.filter(x => x.done).forEach(x => { const k = norm(x.e.procedure); doneBy[k] = (doneBy[k] || 0) + 1; });
+  const pcell = (p, x) => {
+    const n = p.n[x] || 0, split = ord(p) === 1;
+    return `<td class="c ${x === f ? 'me-c' : ''}">${n ? `<b>${n}</b>` : '<span class="muted">0</span>'}${n && split ? `<div class="sm">C${p.C[x] || 0} · A${p.A[x] || 0}</div>` : ''}${x === f && doneBy[p.k] ? `<div class="dn">✓ ${doneBy[p.k]} fatti</div>` : ''}</td>`;
+  };
+  const procRows = plist.map(p => {
+    const mn = p.n[f] || 0, ap = others.length ? others.reduce((a, x) => a + (p.n[x] || 0), 0) / others.length : 0;
+    return `<tr><td><b>${esc(p.name)}</b>${ord(p) < 2 ? ' <span class="chip s7">maggiore</span>' : ''}</td>${order.map(x => pcell(p, x)).join('')}<td class="c">${fmtN(rnd1(ap))}</td><td class="c">${dlt(mn - ap)}</td></tr>`;
+  }).join('');
+  const procTable = `<div class="tbl-wrap"><table><thead><tr><th>Intervento</th>${order.map(x => `<th class="c ${x === f ? 'me-c' : ''}"><b style="color:${colorOf(x)}">●</b> ${esc(x)}${x === f ? ' (tu)' : ''}</th>`).join('')}<th class="c">Media altri</th><th class="c">Tu − media</th></tr></thead><tbody>${procRows}</tbody></table></div>`;
+
+  /* ===== 4. andamento cumulato ===== */
+  const recs = doneRecs();
+  const lineW = [...new Set([...all, ...recs.map(r => r.snap.wk)])].sort();
+  const cumul = arr => { let c = 0; return arr.map(v => c += v); };
+  const isH = r => norm(r.snap.procedure) === 'holep', isM = r => mk.includes(norm(r.snap.procedure));
+  const doneW = (wk, fn = () => true) => recs.filter(r => r.snap.wk === wk && fn(r)).length;
+  const lineChart = lineW.length ? lineSvg(lineW.map(weekShort), [
+    {name: 'Pianificati (cumulato)', color: '#9aa3b5', values: cumul(lineW.map(wk => S.weeks[wk] ? cntW(wk, f) : 0))},
+    {name: 'Fatti (cumulato)', color: '#2f9e44', values: cumul(lineW.map(wk => doneW(wk)))},
+    {name: 'HoLEP fatti (cumulato)', color: '#e8590c', values: cumul(lineW.map(wk => doneW(wk, isH)))},
+    {name: 'Maggiori fatti (cumulato)', color: '#d6336c', values: cumul(lineW.map(wk => doneW(wk, isM)))}]) : '';
+
+  /* ===== 5. elenco fatti con commenti + diario ===== */
+  const log = recs.sort((a, b) => (dayDate(b.snap.wk, b.snap.day) - dayDate(a.snap.wk, a.snap.day)) || (b.ts || 0) - (a.ts || 0)).map(r => `<tr>
+    <td>${DAYS_S[r.snap.day]} ${fmtDMY(dayDate(r.snap.wk, r.snap.day))}</td><td><b>${esc(r.snap.procedure)}</b></td>
+    <td><span class="chip ${salaClass(r.snap.sala)}">Sala ${esc(r.snap.sala)}</span></td><td>${esc(r.snap.operator || '—')}</td><td>${norm(r.snap.procedure) === 'holep' ? '—' : ROLE_NAME[snapRole(r)]}</td>
+    <td>${r.snap.fellows.filter(x => x !== f).map(esc).join(', ') || '—'}</td>
+    <td>${starsHTML(r.key)}</td>
+    <td><input class="done-comment" data-key="${esc(r.key)}" value="${esc(r.comment || '')}" placeholder="Commento…" style="width:100%;min-width:180px"></td>
+    <td><button class="icon" data-act="undone" data-key="${esc(r.key)}" title="Togli la spunta">✕</button></td></tr>`).join('');
+
+  const rsel = `<select data-act="statrange"><option value="all">Tutte le settimane</option>${all.slice().reverse().map(wk => `<option value="${wk}" ${wk === statRange ? 'selected' : ''}>${weekLabel(wk)}${isCurrentWeek(wk) ? ' (corrente)' : ''}</option>`).join('')}</select>`;
+  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">📈 Le mie statistiche — ${esc(f)}</h2>${rsel}</div>
+
+    <h2>Fatti e non fatti</h2>
+    <p class="muted" style="margin:-4px 0 10px">Si basa sulle tue spunte "Fatto" (dalla scheda Interventi o da Sale della settimana). La percentuale è calcolata sugli interventi <b>già avvenuti</b> (data di oggi o precedente); quelli dei giorni a venire sono "ancora da svolgere" e non contano come non fatti.</p>
+    ${cards}
+    <div style="margin-top:12px">${catTable}</div>
+    ${orphan ? `<div class="warn">Hai ${orphan} interventi spuntati che non corrispondono più a una riga del programma (il programma è stato cambiato): restano nell'elenco degli interventi fatti qui sotto ma non entrano nelle percentuali.</div>` : ''}
+    <h2>Settimana per settimana</h2>
+    ${wkTable}
+    <div class="card" style="margin-top:12px">${stackBarSvg(wks.map(weekShort), stackS)}</div>
+    ${ndBlock}
+
+    ${ratingSection(wks)}
+
+    <h2>Confronto con gli altri fellow</h2>
+    <p class="muted" style="margin:-4px 0 10px">Per gli altri fellow non esistono le spunte, quindi il confronto è sugli interventi <b>pianificati nel programma</b> nel periodo scelto. Sei <b>${rank}°</b> su ${S.fellows.length} per numero di interventi. Ogni riga multi-fellow conta 1 per ciascuno.</p>
+    ${cmpTable}
+    <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Composizione degli interventi per fellow</div>${hbar}</div>
+    <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Settimana per settimana: tu e la media degli altri</div>${vsAvg}</div>
+
+    <h2>Differenze per intervento</h2>
+    <p class="muted" style="margin:-4px 0 10px">Quanti interventi di ogni tipo hanno nel programma tu e gli altri fellow. Per gli interventi maggiori sotto il numero ci sono <b>C</b> (console) e <b>A</b> (assistenza). L'ultima colonna è la tua differenza rispetto alla media degli altri: <span class="dl pos">+</span> ne fai più della media, <span class="dl neg">−</span> meno.</p>
+    ${procTable}
+
+    <h2>Andamento cumulato</h2>
+    <div class="card">${lineChart}</div>
+
+    <h2>Interventi fatti (con commento)</h2>
+    ${log ? `<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Intervento</th><th>Sala</th><th>Operatore</th><th>Ruolo</th><th>Con</th><th>Autovalutazione</th><th>Commento</th><th></th></tr></thead><tbody>${log}</tbody></table></div>` : '<div class="muted">Nessun intervento spuntato.</div>'}
+    <div class="card" style="margin-top:22px">📓 Le tue note e tutti i commenti sugli interventi sono nella scheda <a href="#" data-act="tab" data-t="diary" style="font-weight:600">Diario</a>.</div>`;
+}
+
+/* ============================================================
+   Dettaglio fellow
+   ============================================================ */
+function openFellow(f) {
+  const ws = weeksSorted().reverse(); const cum = cumulative(f);
+  const procs = {}, ops = {}, mates = {};
+  for (const wk of weeksSorted()) for (const e of S.weeks[wk].entries) if (e.fellows.includes(f)) {
+    procs[e.procedure] = (procs[e.procedure] || 0) + 1;
+    if (e.operator) ops[e.operator] = (ops[e.operator] || 0) + 1;
+    e.fellows.filter(x => x !== f).forEach(x => mates[x] = (mates[x] || 0) + 1);
+  }
+  const chips = (o, pre) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${esc(k)} × ${v}</span>`).join('') || '<span class="muted">—</span>';
+  const blocks = ws.map(wk => {
+    const list = S.weeks[wk].entries.filter(e => e.fellows.includes(f)).sort((a, b) => a.day - b.day || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1) || String(a.sala).localeCompare(String(b.sala)));
+    const a = adjOf(wk, f);
+    const mine = f === me();
+    const rows = list.map(e => `<tr>${mine ? `<td class="c"><input type="checkbox" class="chk" data-act="done" data-wk="${wk}" data-id="${e.id}" ${isDone(wk, e) ? 'checked' : ''} title="Spunta se l'hai fatto davvero tu"></td>` : ''}<td>${DAYS_S[e.day]} ${fmtDM(dayDate(wk, e.day))}</td><td><span class="chip ${salaClass(e.sala)}">Sala ${esc(e.sala)}</span></td><td>${e.period === 'AM' ? 'Mattina' : 'Pomeriggio'}</td><td><b>${esc(e.procedure)}</b></td><td>${esc(e.operator || '—')}</td><td>${roleLabel(e, f)}</td><td>${namesHTML(e, f)}</td><td>${caseRefInput(wk, e)}</td></tr>`).join('');
+    return `<div class="week-block"><h4>Settimana ${weekLabel(wk)} — ${weekCount(wk, f)} interventi <span class="muted">(cumulato: ${cum[wk]})</span>${a ? `<span class="tag" style="cursor:default">correzione manuale ${a > 0 ? '+' : ''}${a}</span>` : ''}</h4>
+      ${list.length ? `<div class="tbl-wrap"><table><thead><tr>${f === me() ? '<th class="c">Fatto</th>' : ''}<th>Giorno</th><th>Sala</th><th>Turno</th><th>Intervento</th><th>Operatore</th><th>Ruolo</th><th>Con (altri fellow)</th><th>Codice paziente</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="muted">Nessun intervento registrato.</div>'}</div>`;
+  }).join('');
+  openDlg(`${esc(f)} — ${total(f)} interventi`, `
+    <div class="field"><b>Per tipo di intervento:</b><br>${chips(procs)}</div>
+    <div class="field"><b>Con operatore (sigla):</b><br>${chips(ops)}</div>
+    <div class="field"><b>Con altri fellow:</b><br>${chips(mates)}</div>
+    ${blocks}`);
+  dlgRefresh = () => openFellow(f);
+}
+
+/* ============================================================
+   Sale della settimana
+   ============================================================ */
+function weekSelect() {
+  return `<select data-act="selweek">${weeksSorted().reverse().map(wk => `<option value="${wk}" ${wk === selWeek ? 'selected' : ''}>${weekLabel(wk)}${isCurrentWeek(wk) ? ' (corrente)' : ''}</option>`).join('')}</select>`;
+}
+let saleFellow = '';   // vuoto = predefinito: sul telefono "me", sul computer tutti
+const phoneMQ = window.matchMedia('(max-width: 700px)');
+const isPhone = () => phoneMQ.matches;
+const bySalaPeriod = (a, b) => String(a.sala).localeCompare(String(b.sala), undefined, {numeric: true}) || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1);
+/* riquadro di un intervento, visto dal fellow f (null = nessun punto di vista: elenca tutti) */
+function caseBox(e, f) {
+  const others = e.fellows.filter(x => x !== f), role = f ? roleLabel(e, f) : '—', com = getComment(selWeek, e), dn = f === me() && isDone(selWeek, e);
+  const sub = f ? [role !== '—' ? role : '', others.length ? 'con ' + others.map(esc).join(', ') : ''].filter(Boolean).join(' · ') : namesHTML(e, '');
+  return `<div class="case ${salaClass(e.sala)}" data-act="editcase" data-wk="${selWeek}" data-id="${e.id}" title="Clicca per modificare">
+    <span class="pm">${e.period === 'AM' ? 'MATT' : 'POM'}</span><b>${esc(e.procedure)}</b>${e.operator ? ` <span class="chip">${esc(e.operator)}</span>` : ''}${e.changed ? ' <span class="tag" style="cursor:default" title="Modificato a mano">✎</span>' : ''}${sub ? `<div class="muted">${sub}</div>` : ''}${com ? `<div class="cm">💬 ${esc(com)}</div>` : ''}${caseRefInput(selWeek, e)}<div class="acts">${f === me() ? `<button class="donebtn ${dn ? 'on' : ''}" data-act="donebtn" data-wk="${selWeek}" data-id="${e.id}" title="Segna se l'hai fatto davvero tu">${dn ? '✓ Fatto' : 'Fatto?'}</button>` : ''}<button class="cbtn" data-act="comment" data-wk="${selWeek}" data-id="${e.id}">💬 ${com ? 'Modifica' : 'Commenta'}</button></div>${dn ? starsHTML(entryKey(selWeek, e)) : ''}</div>`;
+}
+function dayCases(list, view) {
+  let html = '', last = null;
+  list.sort(bySalaPeriod).forEach(e => {
+    if (e.sala !== last) { html += `<div class="sala-h"><span class="chip ${salaClass(e.sala)}">Sala ${esc(e.sala)}</span></div>`; last = e.sala; }
+    html += caseBox(e, view !== 'all' ? view : involvesMe(e) ? me() : null);
+  });
+  return html;
+}
+function viewSale() {
+  if (!selWeek) return `<div class="card">Nessuna settimana caricata.</div>`;
+  const w = S.weeks[selWeek], today = todayISO(), phone = isPhone();
+  if (saleFellow && saleFellow !== 'all' && !S.fellows.includes(saleFellow)) saleFellow = '';
+  const sel = saleFellow || (phone && S.fellows.includes(me()) ? me() : 'all');
+  const fsel = `<select data-act="salefel"><option value="all">Tutti i fellow</option>${S.fellows.map(f => `<option ${f === sel ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>`;
+  const isT = i => dayDate(selWeek, i).toISOString().slice(0, 10) === today;
+  const add = (f, i) => `<button class="addc" data-act="addcase" data-wk="${selWeek}" data-f="${esc(f)}" data-d="${i}">+ aggiungi</button>`;
+  const top = `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Sale</h2>${weekSelect()}${fsel}</div>`;
+
+  if (phone) {   // sul telefono: un giorno sotto l'altro
+    const days = DAYS.map((d, i) => {
+      const es = w.entries.filter(e => e.day === i && (sel === 'all' || e.fellows.includes(sel)));
+      if (!es.length && i > 4) return '';
+      return `<section class="mday ${isT(i) ? 'today' : ''}"><h3>${d} ${fmtDM(dayDate(selWeek, i))}${isT(i) ? ' · oggi' : ''}</h3>${dayCases(es, sel)}${add(sel === 'all' ? me() : sel, i)}</section>`;
+    }).join('');
+    return top + days;
+  }
+
+  const head = DAYS.map((d, i) => `<th class="${isT(i) ? 'today' : ''}">${d}<div style="font-weight:400;text-transform:none;letter-spacing:0">${fmtDM(dayDate(selWeek, i))}${isT(i) ? ' · oggi' : ''}</div></th>`).join('');
+  const rows = (sel === 'all' ? S.fellows : [sel]).map(f => {
+    const cells = DAYS.map((_, i) => `<td class="sala-cell ${isT(i) ? 'today' : ''}">${dayCases(w.entries.filter(e => e.day === i && e.fellows.includes(f)), f)}${add(f, i)}</td>`).join('');
+    return `<tr><td><b style="color:${colorOf(f)}">●</b> <a href="#" data-act="fellow" data-f="${esc(f)}" style="color:inherit;font-weight:600">${esc(f)}</a></td>${cells}</tr>`;
+  }).join('');
+  return `${top}
+    <p class="muted" style="margin:0 0 10px">Ogni riquadro è un intervento: <b>clicca</b> per cambiare giorno, sala, turno, intervento, operatore o fellow (o per eliminarlo se non è stato fatto). <b>+ aggiungi</b> inserisce un intervento non previsto. Il segno <span class="tag" style="cursor:default">✎</span> indica una modifica fatta a mano.
+    <span class="legend" style="margin-left:6px"><span><i style="background:var(--s5)"></i>Sala 5</span><span><i style="background:var(--s7)"></i>Sala 7</span><span><i style="background:var(--s8)"></i>Sala 8</span></span></p>
+    <div class="tbl-wrap"><table><thead><tr><th>Fellow</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ---- modifica di un singolo intervento (dalla vista Sale) ---- */
+/* commenti sugli interventi: i miei stanno insieme alla spunta "fatto" (S.done), quelli degli altri in S.cc */
+const involvesMe = e => e.fellows.includes(me());
+function caseKey(wk, e) {
+  const b = x => [wk, x.day, x.sala, x.period, norm(x.procedure), norm(x.operator)].join('|');
+  const base = b(e); let n = 0;
+  for (const x of S.weeks[wk].entries) { if (x === e) break; if (!involvesMe(x) && b(x) === base) n++; }
+  return base + '|' + n;
+}
+function getComment(wk, e) {
+  if (involvesMe(e)) { const r = S.done[entryKey(wk, e)]; return r ? r.comment || '' : ''; }
+  return (S.cc || {})[caseKey(wk, e)] || '';
+}
+function setComment(wk, e, text) {
+  text = String(text || '').trim();
+  if (involvesMe(e)) {
+    const k = entryKey(wk, e), r = S.done[k] ||= {comment: ''};
+    r.comment = text; if (isEmptyRec(r)) delete S.done[k];
+  } else {
+    S.cc ||= {}; const k = caseKey(wk, e);
+    if (text) S.cc[k] = text; else delete S.cc[k];
+  }
+}
+/* codice paziente: come i commenti, sui miei interventi sta nel record S.done, sugli altri in S.refs */
+function getRef(wk, e) {
+  if (involvesMe(e)) { const r = S.done[entryKey(wk, e)]; return r ? r.ref || '' : ''; }
+  return (S.refs || {})[caseKey(wk, e)] || '';
+}
+function setRef(wk, e, v) {
+  v = String(v || '').trim();
+  if (involvesMe(e)) {
+    const k = entryKey(wk, e), r = S.done[k] ||= {comment: ''};
+    r.ref = v; if (isEmptyRec(r)) delete S.done[k];
+  } else {
+    S.refs ||= {}; const k = caseKey(wk, e);
+    if (v) S.refs[k] = v; else delete S.refs[k];
+  }
+}
+const caseRefInput = (wk, e) => `<input class="case-ref" data-act="noop" data-wk="${wk}" data-id="${e.id}" value="${esc(getRef(wk, e))}" placeholder="🆔 Codice paziente" autocomplete="off">`;
+function openComment(wk, id) {
+  const e = S.weeks[wk].entries.find(x => x.id === id); if (!e) return;
+  openDlg(`Commento — ${esc(e.procedure)} (${DAYS_S[e.day]} ${fmtDM(dayDate(wk, e.day))}, sala ${esc(e.sala)})`,
+    `<div class="muted" style="margin-bottom:8px">${esc(e.fellows.join(', '))}${e.operator ? ' · operatore ' + esc(e.operator) : ''}</div>
+     <textarea id="cm-text" style="min-height:120px" placeholder="Come è andata, cosa è cambiato, note…">${esc(getComment(wk, e))}</textarea>`,
+    `<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="savecomment" data-wk="${wk}" data-id="${id}">Salva commento</button>`);
+  setTimeout(() => { const t = $('#cm-text'); if (t) t.focus(); }, 50);
+}
+function caseForm(e, com = '', ref = '') {
+  const all = Object.values(S.weeks).flatMap(w => w.entries);
+  const procs = [...new Set(all.map(x => x.procedure))].sort(), ops = [...new Set(all.map(x => x.operator).filter(Boolean))].sort();
+  return `<datalist id="proc-list">${procs.map(p => `<option value="${esc(p)}"></option>`).join('')}</datalist><datalist id="op-list">${ops.map(p => `<option value="${esc(p)}"></option>`).join('')}</datalist>
+    <div class="row" style="align-items:flex-end">
+      <div class="field"><label>Giorno</label><select id="c-day">${DAYS.map((d, i) => `<option value="${i}" ${i == e.day ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
+      <div class="field"><label>Sala</label><input id="c-sala" style="width:90px" value="${esc(e.sala)}"></div>
+      <div class="field"><label>Turno</label><select id="c-per"><option value="AM" ${e.period === 'AM' ? 'selected' : ''}>Mattina</option><option value="PM" ${e.period === 'PM' ? 'selected' : ''}>Pomeriggio</option></select></div>
+    </div>
+    <div class="field"><label>Intervento</label><input id="c-proc" list="proc-list" value="${esc(e.procedure)}"></div>
+    <div class="field"><label>Operatore (sigla)</label><input id="c-op" list="op-list" style="max-width:180px" value="${esc(e.operator)}"></div>
+    <div class="field"><label>Fellow (separati da virgola — il <b>primo</b> è la console, gli altri assistenza)</label><input id="c-fel" value="${esc((e.fellows || []).join(', '))}"></div>
+    <div class="field"><label>Codice paziente (facoltativo)</label><input id="c-ref" autocomplete="off" value="${esc(ref)}"></div>
+    <div class="field"><label>Commento (facoltativo)</label><textarea id="c-com" placeholder="Note su questo intervento…">${esc(com)}</textarea></div>`;
+}
+function openCase(wk, id) {
+  const e = S.weeks[wk].entries.find(x => x.id === id); if (!e) return;
+  openDlg(`Modifica intervento — ${DAYS[e.day]} ${fmtDM(dayDate(wk, e.day))}`, caseForm(e, getComment(wk, e), getRef(wk, e)),
+    `<button class="btn danger" style="margin-right:auto" data-act="delcase" data-wk="${wk}" data-id="${id}">Elimina (non fatto)</button><button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="savecase" data-wk="${wk}" data-id="${id}">Salva</button>`);
+}
+function openNewCase(wk, f, d) {
+  const same = S.weeks[wk].entries.find(x => x.day === d && x.fellows.includes(f));
+  openDlg(`Nuovo intervento — ${DAYS[d]} ${fmtDM(dayDate(wk, d))}`, caseForm({day: d, sala: same ? same.sala : '', period: 'AM', procedure: '', operator: '', fellows: [f]}),
+    `<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="savecase" data-wk="${wk}" data-id="new">Aggiungi</button>`);
+}
+function saveCase(wk, id) {
+  const w = S.weeks[wk], isNew = id === 'new';
+  const v = {day: +$('#c-day').value, sala: $('#c-sala').value.trim(), period: $('#c-per').value, procedure: canonProc($('#c-proc').value), operator: normOp($('#c-op').value), fellows: parseFellows($('#c-fel').value)};
+  if (!v.procedure) { toast('Scrivi il nome dell\'intervento'); return; }
+  let e = isNew ? null : w.entries.find(x => x.id === id);
+  if (!isNew && !e) return;
+  const comment = $('#c-com').value, ref = $('#c-ref').value;
+  // spunta "fatto", follow-up e commento seguono l'intervento anche se cambiano giorno/sala/turno/fellow
+  withStableKeys(wk, () => {
+    if (isNew) { e = {id: uid()}; w.entries.push(e); }
+    Object.assign(e, v, {changed: true}); w.edited = true;
+    ensureFellows([e]);
+  });
+  setComment(wk, e, comment); setRef(wk, e, ref);
+  save(); closeDlg(); render(); toast(isNew ? 'Intervento aggiunto' : 'Intervento modificato');
+}
+const isEmptyRec = r => !r.done && !r.comment && !r.fu && !r.ref && !r.rating;
+
+/* ---------- autovalutazione 1–10 stelle ---------- */
+function starsHTML(key) {
+  const v = (S.done[key] && S.done[key].rating) || 0;
+  return `<span class="stars" data-act="noop" data-key="${esc(key)}" title="Autovalutazione (clicca di nuovo sullo stesso voto per toglierlo)">${Array.from({length: 10}, (_, i) => `<button type="button" class="st ${i < v ? 'on' : ''}" data-act="rate" data-key="${esc(key)}" data-v="${i + 1}" aria-label="${i + 1} su 10">★</button>`).join('')}<span class="stn">${v ? v + '/10' : 'valuta'}</span></span>`;
+}
+function ratingSvg(labels, series) {
+  const W = 900, H = 260, L = 46, R = 46, T = 14, B = 34;
+  const x = i => L + (W - L - R) * (labels.length === 1 ? .5 : i / (labels.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / 10);
+  const step = Math.ceil(labels.length / 14) || 1;
+  let g = '';
+  for (let v = 0; v <= 10; v += 2) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6ec"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7385">${v}</text>`;
+  labels.forEach((l, i) => { if (i % step === 0) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#6b7385">${esc(l)}</text>`; });
+  series.forEach(s => {
+    const pts = s.values.map((v, i) => v === null ? null : {v, i}).filter(Boolean);
+    if (!s.dotsOnly) g += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${pts.map(p => x(p.i) + ',' + y(p.v)).join(' ')}"/>`;
+    pts.forEach(p => g += `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${s.dotsOnly ? 4.5 : 3.5}" fill="${s.color}"><title>${esc(s.name)} – ${esc((s.tips || labels)[p.i])}: ${fmtN(rnd1(p.v))}</title></circle>`);
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
+}
+let rateProc = 'all';
+function ratingSection(wks) {
+  const mk = (S.major || []).map(norm).filter(k => k !== 'holep');
+  const done = doneRecs().filter(r => wks.includes(r.snap.wk));
+  const rated = done.filter(r => r.rating).sort((a, b) => dayDate(a.snap.wk, a.snap.day) - dayDate(b.snap.wk, b.snap.day) || (a.snap.period === b.snap.period ? 0 : a.snap.period === 'AM' ? -1 : 1) || (a.ts || 0) - (b.ts || 0));
+  const title = '<h2>⭐ Le mie autovalutazioni</h2>';
+  if (!rated.length) return `${title}<div class="card muted">Nessuna valutazione ancora. Spunta un intervento come <b>Fatto</b> e dagli da 1 a 10 stelle (in Sale della settimana, in Interventi o nell'elenco qui sotto).</div>`;
+  const mean = l => l.length ? l.reduce((a, r) => a + r.rating, 0) / l.length : null;
+  const show = m => m === null ? '—' : fmtN(rnd1(m));
+  const P = {}; rated.forEach(r => (P[norm(r.snap.procedure)] ||= {name: r.snap.procedure, k: norm(r.snap.procedure), l: []}).l.push(r));
+  if (rateProc !== 'all' && !P[rateProc]) rateProc = 'all';
+  const sel = rateProc === 'all' ? rated : P[rateProc].l;
+  // andamento = media della seconda metà meno media della prima metà (servono almeno 4 voti)
+  const trend = l => l.length < 4 ? null : mean(l.slice(Math.ceil(l.length / 2))) - mean(l.slice(0, Math.floor(l.length / 2)));
+  const card = (label, big, sub, color) => `<div class="card"><div class="muted">${label}</div><div style="font-size:34px;font-weight:700;line-height:1.15;${color ? 'color:' + color : ''}">${big}</div><div class="muted" style="font-size:13px">${sub}</div></div>`;
+  const tr = trend(sel);
+  const cards = `<div class="cards">
+    ${card('Voto medio', `${show(mean(sel))}<span style="font-size:16px;color:var(--muted)"> / 10</span>`, `su ${sel.length} interventi valutati`, '#d99400')}
+    ${card('Ultimi 5', show(mean(sel.slice(-5))), 'media delle ultime valutazioni')}
+    ${card('Andamento', tr === null ? '—' : dlt(tr), tr === null ? 'servono almeno 4 voti' : 'seconda metà rispetto alla prima')}
+    ${card('Da valutare', done.length - rated.length, 'interventi fatti senza voto')}</div>`;
+  const labels = sel.map(r => fmtDM(dayDate(r.snap.wk, r.snap.day)));
+  const tips = sel.map(r => `${r.snap.procedure} ${fmtDM(dayDate(r.snap.wk, r.snap.day))}`);
+  const moving = sel.map((_, i) => mean(sel.slice(Math.max(0, i - 4), i + 1)));
+  const perOp = ratingSvg(labels, [{name: 'Voto del singolo intervento', color: '#f2b01e', values: sel.map(r => r.rating), dotsOnly: true, tips}, {name: 'Media mobile (ultimi 5)', color: '#2457d6', values: moving, tips}]);
+  const weekAvg = f => wks.map(wk => mean(sel.filter(r => r.snap.wk === wk && f(r))));
+  const weekS = rateProc === 'all'
+    ? [{name: 'Tutti', color: '#2457d6', values: weekAvg(() => true)}, {name: 'HoLEP', color: '#e8590c', values: weekAvg(r => norm(r.snap.procedure) === 'holep')}, {name: 'Interventi maggiori', color: '#d6336c', values: weekAvg(r => mk.includes(norm(r.snap.procedure)))}].filter(s => s.values.some(v => v !== null))
+    : [{name: P[rateProc].name, color: '#2457d6', values: weekAvg(() => true)}];
+  const ord = p => p.k === 'holep' ? 0 : mk.includes(p.k) ? 1 : 2;
+  const rows = Object.values(P).sort((a, b) => ord(a) - ord(b) || b.l.length - a.l.length || a.name.localeCompare(b.name)).map(p => {
+    const t = trend(p.l), v = p.l.map(r => r.rating);
+    return `<tr><td><b>${esc(p.name)}</b></td><td class="c">${v.length}</td><td class="c"><b>${show(mean(p.l))}</b></td><td class="c">${v[0]}</td><td class="c">${v[v.length - 1]}</td><td class="c">${Math.min(...v)} – ${Math.max(...v)}</td><td class="c">${t === null ? '<span class="muted">—</span>' : dlt(t)}</td></tr>`;
+  }).join('');
+  const psel = `<select data-act="rateproc"><option value="all">Tutti gli interventi</option>${Object.values(P).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.k)}" ${p.k === rateProc ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  return `<div class="row" style="margin-top:26px"><h2 style="margin:0">⭐ Le mie autovalutazioni</h2>${psel}</div>
+    <div style="margin-top:10px">${cards}</div>
+    <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Evoluzione intervento dopo intervento</div>${perOp}</div>
+    <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Voto medio per settimana</div>${ratingSvg(wks.map(weekShort), weekS)}</div>
+    <div class="tbl-wrap" style="margin-top:12px"><table><thead><tr><th>Intervento</th><th class="c">Valutati</th><th class="c">Media</th><th class="c">Primo voto</th><th class="c">Ultimo voto</th><th class="c">Min – max</th><th class="c">Andamento</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+/* Le chiavi di spunte e commenti dipendono dai dati della riga: le sposto insieme alle righe quando il programma cambia */
+function withStableKeys(wk, mutate) {
+  const w = S.weeks[wk]; S.cc ||= {}; S.refs ||= {};
+  const saved = [];
+  w.entries.forEach(e => {
+    if (involvesMe(e)) { const k = entryKey(wk, e); if (S.done[k]) saved.push({e, k, r: S.done[k]}); }
+    else { const k = caseKey(wk, e); if (S.cc[k] || S.refs[k]) saved.push({e, k, t: S.cc[k], ref: S.refs[k]}); }
+  });
+  saved.forEach(x => { if (x.r) delete S.done[x.k]; else { delete S.cc[x.k]; delete S.refs[x.k]; } });
+  mutate();
+  saved.forEach(x => {
+    const e = x.e, alive = w.entries.includes(e);
+    if (x.r) {
+      const r = x.r;
+      if (alive && involvesMe(e)) {
+        if (r.done) r.snap = {wk, day: e.day, sala: e.sala, period: e.period, procedure: e.procedure, operator: e.operator, fellows: [...e.fellows]};
+        S.done[entryKey(wk, e)] = r;
+      } else {
+        if (r.fu) { r.done = false; S.done[x.k + '|ex' + uid()] = r; }   // i dati clinici non si perdono mai
+        if (alive && r.comment) S.cc[caseKey(wk, e)] = r.comment;
+        if (alive && r.ref) S.refs[caseKey(wk, e)] = r.ref;
+      }
+    } else if (alive) {
+      if (involvesMe(e)) { const r = S.done[entryKey(wk, e)] ||= {comment: ''}; if (x.t) r.comment = x.t; if (x.ref) r.ref = x.ref; }
+      else { if (x.t) S.cc[caseKey(wk, e)] = x.t; if (x.ref) S.refs[caseKey(wk, e)] = x.ref; }
+    }
+  });
+}
+function delCase(wk, id) {
+  const w = S.weeks[wk], e = w.entries.find(x => x.id === id); if (!e) return;
+  if (!confirm(`Eliminare "${e.procedure}" (${DAYS_S[e.day]}, sala ${e.sala}) dal programma? Il conteggio di chi lo aveva diminuisce.`)) return;
+  withStableKeys(wk, () => { w.entries = w.entries.filter(x => x !== e); w.edited = true; });
+  save(); closeDlg(); render(); toast('Intervento eliminato');
+}
+
+/* ============================================================
+   Settimane (elenco + modifica programma)
+   ============================================================ */
+function viewWeeks() {
+  const ws = weeksSorted().reverse();
+  const rows = ws.map(wk => `<tr><td><b>${weekLabel(wk)}</b>${isCurrentWeek(wk) ? ' <span class="chip s7">corrente</span>' : ''}${S.weeks[wk].edited ? ' <span class="tag" style="cursor:default" title="Hai modificato questa settimana a mano">✎ modificata a mano</span>' : ''}</td><td>${S.weeks[wk].entries.length} interventi</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="editweek" data-wk="${wk}">✏️ Modifica programma</button> <button class="btn sm danger" data-act="delweek" data-wk="${wk}">Elimina</button></td></tr>`).join('');
+  return `<h2>Settimane caricate</h2>
+    <p class="muted" style="margin:-4px 0 10px">Se il programma cambia durante la settimana puoi correggerlo a mano (anche direttamente da <b>Sale della settimana</b>) oppure ricaricare il file/la foto della stessa settimana, che la sostituisce. Se hai già fatto modifiche a mano, al caricamento ti chiedo se tenere la tua versione.</p>
+    <div class="tbl-wrap"><table><tbody>${rows || '<tr><td>Nessuna settimana.</td></tr>'}</tbody></table></div>`;
+}
+const EMPTY = {day: 0, sala: '', period: 'AM', procedure: '', operator: '', fellows: []};
+function editorRow(e) {
+  return `<tr><td><select class="e-day">${DAYS_S.map((d, i) => `<option value="${i}" ${i == e.day ? 'selected' : ''}>${d}</option>`).join('')}</select></td>
+    <td><input class="e-sala" value="${esc(e.sala)}"></td>
+    <td><select class="e-per"><option value="AM" ${e.period === 'AM' ? 'selected' : ''}>Mattina</option><option value="PM" ${e.period === 'PM' ? 'selected' : ''}>Pomeriggio</option></select></td>
+    <td><input class="e-proc" value="${esc(e.procedure)}"></td>
+    <td><input class="e-op" value="${esc(e.operator)}"></td>
+    <td><input class="e-fel" value="${esc((e.fellows || []).join(', '))}" placeholder="Nome1, Nome2"></td>
+    <td><button class="icon" data-act="ed-del" title="Elimina riga">✕</button></td></tr>`;
+}
+function editorHTML(entries) {
+  const sorted = [...entries].sort((a, b) => a.day - b.day || String(a.sala).localeCompare(String(b.sala)) || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1));
+  return `<div class="tbl-wrap"><table class="ed"><thead><tr><th>Giorno</th><th>Sala</th><th>Turno</th><th>Intervento</th><th>Op.</th><th>Fellow (separati da virgola)</th><th></th></tr></thead><tbody>${sorted.map(editorRow).join('')}</tbody></table></div>
+    <p><button class="btn sm" data-act="ed-add">+ Aggiungi riga</button></p>`;
+}
+function readEditor(root) {
+  return [...root.querySelectorAll('tbody tr')].map(tr => ({
+    id: uid(), day: +$('.e-day', tr).value, sala: $('.e-sala', tr).value.trim(), period: $('.e-per', tr).value,
+    procedure: canonProc($('.e-proc', tr).value), operator: normOp($('.e-op', tr).value), fellows: parseFellows($('.e-fel', tr).value)
+  })).filter(e => e.procedure);
+}
+function ensureFellows(entries) {
+  const added = [];
+  entries.forEach(e => e.fellows.forEach(f => { if (!S.fellows.includes(f)) { S.fellows.push(f); added.push(f); } }));
+  return added;
+}
+function openEditWeek(wk) {
+  openDlg(`Programma ${weekLabel(wk)}`, `<div id="edroot" data-wk="${wk}">${editorHTML(S.weeks[wk].entries)}</div>`,
+    `<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="saveweek" data-wk="${wk}">Salva modifiche</button>`);
+}
+
+/* ============================================================
+   Impostazioni
+   ============================================================ */
+function viewSettings() {
+  return `<h2>Impostazioni</h2>
+  <div class="card" style="max-width:720px">
+    <div class="field"><label>API key Anthropic (serve per leggere le foto)</label>
+      <input type="password" id="set-key" value="${esc(S.settings.apiKey)}" placeholder="sk-ant-..." autocomplete="off">
+      <div class="muted" style="font-size:13px;margin-top:4px">Resta salvata solo in questo browser. Si crea su console.anthropic.com → API keys.</div></div>
+    <div class="field"><label>Il tuo nome (per spunte e statistiche personali)</label>
+      <input type="text" id="set-me" value="${esc(me())}"></div>
+    <div class="field"><label>Interventi maggiori (separati da virgola — compaiono in evidenza nella tabella Interventi, sotto HoLEP)</label>
+      <input type="text" id="set-major" value="${esc((S.major || []).join(', '))}"></div>
+    <div class="field"><label>Modello</label><input type="text" id="set-model" value="${esc(S.settings.model)}"></div>
+    <div class="field"><label>Fellow (separati da virgola — i nomi nella foto vengono riconosciuti con questa lista)</label>
+      <input type="text" id="set-fellows" value="${esc(S.fellows.join(', '))}"></div>
+    <button class="btn primary" data-act="savesettings">Salva impostazioni</button>
+  </div>
+  <h2>Rinomina / unisci fellow</h2>
+  <div class="card" style="max-width:720px">
+    <div class="row">
+      <select id="ren-old">${S.fellows.map(f => `<option>${esc(f)}</option>`).join('')}</select>
+      <span>→</span>
+      <input type="text" id="ren-new" list="ren-list" placeholder="nuovo nome">
+      <datalist id="ren-list">${S.fellows.map(f => `<option value="${esc(f)}"></option>`).join('')}</datalist>
+      <button class="btn primary" data-act="rename">Applica</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">Cambia il nome in tutte le settimane, nelle spunte e nelle correzioni manuali. Se scrivi il nome di un fellow che esiste già, i due vengono <b>uniti</b> (utile per un nome scritto male che è diventato un fellow a parte). Se in una riga compaiono entrambi i nomi, ne resta uno solo.</p>
+  </div>
+  ${syncCard()}
+  <h2>Backup dei dati</h2>
+  <div class="row">
+    <button class="btn" data-act="export">⬇️ Backup completo (JSON)</button>
+    <button class="btn" data-act="exportxlsx">⬇️ Esporta in Excel</button>
+    <label class="btn" style="cursor:pointer">⬆️ Importa<input type="file" accept=".json" id="imp" hidden></label>
+    <button class="btn danger" data-act="wipe">Cancella tutti i dati</button>
+  </div>
+  <p class="muted"><b>JSON</b> = copia completa di tutto (settimane, correzioni manuali, spunte "Fatto", commenti, diario, interventi maggiori): è l'unico che serve per ripristinare con <b>Importa</b>.<br>
+  <b>Excel</b> = copia leggibile e stampabile: una scheda per settimana (stesso schema del planning, ricaricabile nell'app, ma senza colori) più i riepiloghi Conteggi, Interventi, Mie spunte e Diario. Ricaricandolo si recuperano solo le settimane, non spunte e commenti.</p>
+  <p class="muted">I dati sono salvati nel browser che stai usando. Esporta ogni tanto un backup, soprattutto se cambi computer o browser. Il browser può chiederti dove salvare (scegli la cartella <i>backup</i>) oppure lo mette in Download.</p>`;
+}
+
+/* ============================================================
+   Caricamento foto + lettura con Claude
+   ============================================================ */
+/* ---------- lettura diretta del file Excel (senza AI) ---------- */
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const isExcel = f => /\.(xlsx|xlsm|xls|xlsb|ods)$/i.test(f.name);
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = XLSX_URL; s.onload = res;
+    s.onerror = () => rej(new Error('Impossibile caricare il lettore Excel (serve internet, almeno la prima volta).'));
+    document.head.appendChild(s);
+  });
+}
+const DAY_PREF = {mon: 0, lun: 0, tue: 1, mar: 1, wed: 2, mer: 2, thu: 3, jeu: 3, gio: 3, fri: 4, ven: 4, sat: 5, sam: 5, sab: 5, sun: 6, dim: 6, dom: 6};
+const LINE_RE = /^(.+?)\s*(?:\(([^)]*)\))?(?:\s+[-–—]+\s+|\s*[-–—]{2,}\s*)(.+)$/;
+function parseSheet(ws, sheetName) {
+  if (!ws['!ref']) return null;
+  const rg = XLSX.utils.decode_range(ws['!ref']);
+  const txt = (r, c) => { const cell = ws[XLSX.utils.encode_cell({r, c})]; return cell && cell.v != null ? String(cell.v).trim() : ''; };
+  // settimana dall'intestazione "WEEK gg/mm/aaaa-gg/mm/aaaa"
+  let wkStart = null;
+  for (let r = rg.s.r; r <= Math.min(rg.e.r, rg.s.r + 3) && !wkStart; r++)
+    for (let c = rg.s.c; c <= rg.e.c; c++) { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(txt(r, c)); if (m) { wkStart = `${m[3]}-${p2(m[2])}-${p2(m[1])}`; break; } }
+  if (!wkStart) return null;
+  // riga con i giorni
+  let hdrRow = -1, heads = [];
+  for (let r = rg.s.r; r <= Math.min(rg.e.r, rg.s.r + 6); r++) {
+    const hs = [];
+    for (let c = rg.s.c; c <= rg.e.c; c++) { const t = txt(r, c).toLowerCase(); const d = DAY_PREF[t.slice(0, 3)]; if (t && d !== undefined && /^[a-zéèì]+$/.test(t) && !hs.some(h => h.d === d)) hs.push({d, c}); }
+    if (hs.length >= 3) { hdrRow = r; heads = hs; break; }
+  }
+  if (hdrRow < 0) return null;
+  heads.sort((a, b) => a.c - b.c);
+  const aprCols = new Set();
+  for (let r = hdrRow + 1; r <= rg.e.r; r++) for (let c = rg.s.c; c <= rg.e.c; c++) if (/^aprem/i.test(txt(r, c))) aprCols.add(c);
+  const merges = ws['!merges'] || [];
+  heads.forEach(h => {
+    const merged = merges.some(m => m.s.r <= hdrRow && m.e.r >= hdrRow && m.s.c <= h.c && m.e.c > m.s.c && m.e.c >= h.c);
+    h.s = (!merged && aprCols.has(h.c - 1)) ? h.c - 1 : h.c;
+  });
+  const diffs = heads.slice(1).map((h, i) => h.s - heads[i].s).sort((a, b) => a - b);
+  const w = diffs.length ? Math.max(2, diffs[Math.floor(diffs.length / 2)]) : 2;
+  heads.forEach((h, i) => h.e = i < heads.length - 1 ? heads[i + 1].s - 1 : Math.min(rg.e.c, h.s + w - 1));
+  // righe
+  let sala = null; const apr = {}, found = [], warnings = [];
+  for (let r = hdrRow + 1; r <= rg.e.r; r++) {
+    const a = txt(r, 0); const sm = /(?:salle|sala|room)\s*[n°.:]*\s*(\d+)/i.exec(a);
+    if (sm) sala = sm[1]; else if (a) sala = null;
+    if (!sala) continue;
+    for (const h of heads) for (let c = h.s; c <= h.e; c++) {
+      const t = txt(r, c); if (!t) continue;
+      if (/^aprem/i.test(t)) { const k = h.d + '|' + sala; apr[k] = Math.min(apr[k] ?? 1e9, r); continue; }
+      for (const line of t.split(/\r?\n/)) {
+        const l = line.trim(); if (!l) continue;
+        const m = LINE_RE.exec(l);
+        if (!m) { if (/[()\-–—]/.test(l) && warnings.length < 8) warnings.push(`Riga non riconosciuta (${DAYS_S[h.d]}, sala ${sala}): "${l}"`); continue; }
+        found.push({r, day: h.d, sala, procedure: normProc(m[1]), operator: normOp(m[2]), fellows: m[3].split(/[\/,+&]/).map(s => s.trim()).filter(Boolean).map(n => parseFellows(n)[0])});
+      }
+    }
+  }
+  const entries = found.map(x => ({id: uid(), day: x.day, sala: x.sala, period: apr[x.day + '|' + x.sala] !== undefined && x.r >= apr[x.day + '|' + x.sala] ? 'PM' : 'AM', procedure: x.procedure, operator: x.operator, fellows: x.fellows}));
+  if (!entries.length) warnings.push('Nessun intervento trovato in questo foglio.');
+  return {week_start: wkStart, entries, warnings};
+}
+async function readExcel(file) {
+  await loadXLSX();
+  const wb = XLSX.read(await file.arrayBuffer(), {type: 'array'});
+  const out = [];
+  for (const sn of wb.SheetNames) { const r = parseSheet(wb.Sheets[sn], sn); if (r) { r.name = `${file.name} › ${sn}`; out.push(r); } }
+  if (!out.length) throw new Error('Nessun foglio con l\'intestazione "WEEK gg/mm/aaaa" e i giorni della settimana trovato.');
+  return out;
+}
+
+/* ============================================================
+   Diario: tutti i commenti in un posto
+   ============================================================ */
+let diaryType = 'all', diaryFellow = 'all', diaryQ = '';
+function diaryItems() {
+  const items = [], seenDone = new Set(), seenCc = new Set();
+  weeksSorted().forEach(wk => S.weeks[wk].entries.forEach(e => {
+    const t = getComment(wk, e); if (!t) return;
+    if (involvesMe(e)) seenDone.add(entryKey(wk, e)); else seenCc.add(caseKey(wk, e));
+    items.push({kind: involvesMe(e) ? 'mine' : 'others', date: dayDate(wk, e.day), wk, e, text: t});
+  }));
+  // commenti rimasti senza un intervento nel programma (programma cambiato)
+  Object.entries(S.done).forEach(([key, r]) => {
+    if (r.comment && r.snap && !seenDone.has(key)) items.push({kind: 'mine', orphan: 'done', key, date: dayDate(r.snap.wk, r.snap.day), snap: r.snap, text: r.comment});
+  });
+  Object.entries(S.cc || {}).forEach(([key, text]) => {
+    if (seenCc.has(key)) return;
+    const p = key.split('|');
+    items.push({kind: 'others', orphan: 'cc', key, date: dayDate(p[0], +p[1]), snap: {wk: p[0], day: +p[1], sala: p[2], period: p[3], procedure: p[4], operator: (p[5] || '').toUpperCase(), fellows: []}, text});
+  });
+  (S.notes || []).forEach(n => items.push({kind: 'note', date: new Date(n.date + 'T00:00:00Z'), n, text: n.text}));
+  return items.sort((a, b) => b.date - a.date || (a.kind === 'note' ? -1 : 1));
+}
+function diaryFeed() {
+  const q = diaryQ.trim().toLowerCase(), all = diaryItems();
+  const items = all.filter(it => {
+    if (diaryType !== 'all' && it.kind !== diaryType) return false;
+    if (diaryFellow !== 'all' && (it.kind === 'note' || !it.e || !it.e.fellows.includes(diaryFellow))) return false;
+    if (q) {
+      const s = it.e || it.snap || {};
+      if (![it.text, s.procedure, s.operator, (s.fellows || []).join(' ')].join(' ').toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  if (!items.length) return `<div class="muted">${all.length ? 'Nessun commento con questi filtri.' : 'Ancora nessun commento. Scrivi una nota qui sopra, oppure commenta un intervento da <b>Sale della settimana</b>.'}</div>`;
+  return items.map(it => {
+    const dstr = `${DAYS_S[(it.date.getUTCDay() + 6) % 7]} ${fmtDMY(it.date)}`;
+    const body = `<div style="white-space:pre-wrap;margin-top:6px">${esc(it.text)}</div>`;
+    if (it.kind === 'note') return `<div class="card di"><div class="di-h"><span class="chip k-note">📝 Nota</span><span class="muted">${dstr}</span></div>${body}
+      <div class="acts"><button class="cbtn" data-act="editnote" data-id="${it.n.id}">✏️ Modifica</button><button class="cbtn" data-act="delnote" data-id="${it.n.id}">Elimina</button></div></div>`;
+    const s = it.e || it.snap;
+    const info = `<b>${esc(s.procedure)}</b>${s.operator ? ` <span class="chip">${esc(s.operator)}</span>` : ''} <span class="chip ${salaClass(s.sala)}">Sala ${esc(s.sala)}</span> <span class="muted">${s.period === 'AM' ? 'mattina' : 'pomeriggio'}</span>${it.e ? ` <span class="muted">· ${namesHTML(it.e, '')}</span>` : ''}`;
+    const acts = it.e
+      ? `<button class="cbtn" data-act="comment" data-wk="${it.wk}" data-id="${it.e.id}">✏️ Modifica</button><button class="cbtn" data-act="gosale" data-wk="${it.wk}">📍 Apri in Sale</button>`
+      : `<span class="muted">(intervento non più nel programma)</span><button class="cbtn" data-act="delorphan" data-store="${it.orphan}" data-key="${esc(it.key)}">Elimina</button>`;
+    return `<div class="card di"><div class="di-h"><span class="chip ${it.kind === 'mine' ? 'k-mine' : 'k-others'}">${it.kind === 'mine' ? '🩺 Tuo intervento' : '👥 Intervento di altri'}</span><span class="muted">${dstr}</span></div>
+      <div style="margin-top:4px">${info}</div>${body}<div class="acts">${acts}</div></div>`;
+  }).join('');
+}
+function viewDiary() {
+  const all = diaryItems(), n = k => all.filter(i => i.kind === k).length;
+  if (diaryFellow !== 'all' && !S.fellows.includes(diaryFellow)) diaryFellow = 'all';
+  return `<h2>📓 Diario</h2>
+    <div class="card" style="margin-bottom:14px"><textarea id="note-text" placeholder="Scrivi una nota sul tuo andamento, obiettivi, cose da migliorare…"></textarea>
+      <div style="margin-top:8px"><button class="btn primary" data-act="addnote">Aggiungi nota</button></div></div>
+    <div class="row" style="margin-bottom:12px">
+      <select data-act="diarytype"><option value="all">Tutti i commenti</option><option value="note" ${diaryType === 'note' ? 'selected' : ''}>Solo note libere</option><option value="mine" ${diaryType === 'mine' ? 'selected' : ''}>Sui miei interventi</option><option value="others" ${diaryType === 'others' ? 'selected' : ''}>Su interventi degli altri</option></select>
+      <select data-act="diaryfel"><option value="all">Qualsiasi fellow</option>${S.fellows.map(x => `<option ${x === diaryFellow ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+      <input type="text" id="diary-q" placeholder="Cerca nel testo, intervento, sigla…" value="${esc(diaryQ)}" style="min-width:220px">
+      <span class="muted">${all.length} in totale · ${n('note')} note · ${n('mine')} sui tuoi interventi · ${n('others')} su interventi di altri</span></div>
+    <div id="diary-feed">${diaryFeed()}</div>`;
+}
+function openNote(id) {
+  const n = (S.notes || []).find(x => x.id === id); if (!n) return;
+  openDlg('Modifica nota', `<div class="field"><label>Data</label><input type="date" id="nt-date" value="${esc(n.date)}" style="max-width:200px"></div>
+    <textarea id="nt-text" style="min-height:140px">${esc(n.text)}</textarea>`,
+    `<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="savenote" data-id="${id}">Salva</button>`);
+}
+
+/* ============================================================
+   Follow-up (FU): biopsie e TURV segnate come "fatto", un mese dopo
+   ============================================================ */
+const BX_RES = ['Negativa', 'ISUP 1 (Gleason 3+3)', 'ISUP 2 (Gleason 3+4)', 'ISUP 3 (Gleason 4+3)', 'ISUP 4 (Gleason 8)', 'ISUP 5 (Gleason 9-10)', 'ASAP', 'HGPIN', 'Altro'];
+const TURV_POS = ['Trigono', 'Collo vescicale', 'Meato ureterale destro', 'Meato ureterale sinistro', 'Parete laterale destra', 'Parete laterale sinistra', 'Parete anteriore', 'Parete posteriore', 'Cupola', 'Uretra prostatica'];
+const TURV_GRADE = ['Nessuna neoplasia', 'PUNLMP', 'Basso grado (LG)', 'Alto grado (HG)', 'CIS', 'G1', 'G2', 'G3', 'Altro'];
+const TURV_STAGE = ['pTa', 'pT1', 'pTis', 'pT2 o superiore', 'Non definibile'];
+const fuType = p => /biops/i.test(p) ? 'bx' : /^\s*(rtu\s*-?\s*v|tur\s*-?\s*v|tur\s*-?\s*bt?\b)/i.test(p) ? 'turv' : null;
+const addMonth = d => { const x = new Date(d.getTime()), day = x.getUTCDate(); x.setUTCMonth(x.getUTCMonth() + 1); if (x.getUTCDate() !== day) x.setUTCDate(0); return x; };
+function fuItems() {
+  const T = new Date(todayISO() + 'T00:00:00Z').getTime();
+  return Object.entries(S.done || {}).filter(([k, r]) => r.snap && (r.done || r.fu) && fuType(r.snap.procedure)).map(([key, r]) => {
+    const date = dayDate(r.snap.wk, r.snap.day), due = r.snooze ? new Date(r.snooze + 'T00:00:00Z') : addMonth(date);
+    return {key, r, date, due, type: fuType(r.snap.procedure), status: r.fu ? 'filled' : due.getTime() <= T ? 'due' : 'wait'};
+  }).sort((a, b) => a.date - b.date);
+}
+const refInput = x => `<input class="fu-ref" data-key="${esc(x.key)}" value="${esc(x.r.ref || '')}" placeholder="Codice paziente" autocomplete="off" style="width:160px">`;
+const caseInfo = x => `<b>${esc(x.r.snap.procedure)}</b> ${x.r.snap.operator ? `<span class="chip">${esc(x.r.snap.operator)}</span>` : ''} <span class="chip ${salaClass(x.r.snap.sala)}">Sala ${esc(x.r.snap.sala)}</span> <span class="muted">${x.r.snap.period === 'AM' ? 'mattina' : 'pomeriggio'}</span>`;
+const fuDate = d => `${DAYS_S[(d.getUTCDay() + 6) % 7]} ${fmtDMY(d)}`;
+const positiveBx = fu => /^ISUP/.test(fu.systematic.result) || fu.targets.some(t => /^ISUP/.test(t.result));
+/* la malattia si ricava dagli esiti inseriti (target e sistematiche) */
+function bxDisease(fu) {
+  const res = [fu.systematic.result, ...fu.targets.map(t => t.result)].filter(Boolean);
+  if (positiveBx(fu) || fu.disease === 'si') return 'Sì';
+  if (res.includes('Altro')) return 'Altro';
+  return res.length || fu.disease === 'no' ? 'No' : '—';
+}
+/* PI-RADS della biopsia (nei referti compilati prima: il più alto tra i target) */
+const bxPirads = fu => String(fu.pirads || Math.max(0, ...fu.targets.map(t => +t.pirads || 0)) || '');
+/* ---------- ricerca per codice paziente ---------- */
+let ptQ = '';
+function codedCases() {
+  const out = [], seen = new Set();
+  weeksSorted().forEach(wk => S.weeks[wk].entries.forEach(e => {
+    const ref = getRef(wk, e); if (!ref) return;
+    const key = involvesMe(e) ? entryKey(wk, e) : null; if (key) seen.add(key);
+    out.push({ref, date: dayDate(wk, e.day), wk, e, key, r: key ? S.done[key] : null});
+  }));
+  // follow-up compilati il cui intervento non è più nel programma
+  Object.entries(S.done).forEach(([key, r]) => { if (r.ref && r.fu && r.snap && !seen.has(key)) out.push({ref: r.ref, date: dayDate(r.snap.wk, r.snap.day), snap: r.snap, key, r}); });
+  return out.sort((a, b) => b.date - a.date);
+}
+function fuSummary(f) {
+  if (f.type === 'bx') return `PI-RADS: ${bxPirads(f) || '-'} · Malattia: ${bxDisease(f)} ·${f.targets.length ? f.targets.map((t, i) => `T${i + 1} PI-RADS ${t.pirads || '-'}: ${t.result || '-'}`).join('; ') : 'nessun target'} · sistematiche: ${f.systematic.result || '-'}`;
+  return [f.grade, f.stage, f.muscle ? 'muscolare nel pezzo: ' + f.muscle : '', f.invaded ? 'infiltrata: ' + f.invaded : '', [...(f.positions || []), f.posNote].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+}
+function ptResults() {
+  const all = codedCases(), q = ptQ.trim().toLowerCase();
+  if (!q) return `<div class="muted" style="margin-top:8px">${all.length} interventi hanno un codice paziente.</div>`;
+  const list = all.filter(x => x.ref.toLowerCase().includes(q));
+  if (!list.length) return '<div class="muted" style="margin-top:8px">Nessun paziente con questo codice.</div>';
+  return `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Codice</th><th>Data</th><th>Intervento</th><th>Fellow</th><th>Esito / follow-up</th><th></th></tr></thead><tbody>${list.map(x => {
+    const s = x.e || x.snap, r = x.r, hasFu = r && r.snap && (r.done || r.fu) && fuType(r.snap.procedure);
+    const status = r && r.fu ? esc(fuSummary(r.fu)) : hasFu ? `<span class="muted">follow-up da compilare dal ${fmtDMY(r.snooze ? new Date(r.snooze + 'T00:00:00Z') : addMonth(x.date))}</span>` : '<span class="muted">—</span>';
+    const com = x.e ? getComment(x.wk, x.e) : r.comment;
+    return `<tr><td><b>${esc(x.ref)}</b></td><td style="white-space:nowrap">${fuDate(x.date)}</td><td><b>${esc(s.procedure)}</b> ${s.operator ? `<span class="chip">${esc(s.operator)}</span>` : ''} <span class="chip ${salaClass(s.sala)}">Sala ${esc(s.sala)}</span></td>
+      <td>${(s.fellows || []).map(esc).join(', ')}</td><td>${status}${com ? `<div class="cm">💬 ${esc(com)}</div>` : ''}</td>
+      <td style="white-space:nowrap">${hasFu ? `<button class="btn sm" data-act="fuopen" data-key="${esc(x.key)}">🔬 FU</button> ` : ''}${x.e ? `<button class="btn sm" data-act="gosale" data-wk="${x.wk}">📍 Sale</button>` : ''}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+
+/* ---------- statistiche dei risultati ---------- */
+const isupN = r => { const m = /^ISUP (\d)/.exec(r || ''); return m ? +m[1] : 0; };
+const frac = (a, b) => b ? `<b>${pctOf(a, b)}%</b> <span class="muted">(${a}/${b})</span>` : '<span class="muted">—</span>';
+function fuStats(filled) {
+  const bx = filled.filter(x => x.type === 'bx').map(x => x.r.fu), tv = filled.filter(x => x.type === 'turv').map(x => x.r.fu);
+  if (!bx.length && !tv.length) return '<div class="muted">Le statistiche compaiono quando compili il primo follow-up.</div>';
+  const card = (label, big, sub = '') => `<div class="card"><div class="muted">${label}</div><div style="font-size:28px;line-height:1.3">${big}</div><div class="muted" style="font-size:13px">${sub}</div></div>`;
+  const table = (head, rows) => `<div class="tbl-wrap" style="margin-top:12px"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const count = (list, val) => list.filter(v => v === val).length;
+  let html = '';
+  if (bx.length) {
+    const maxT = f => Math.max(0, ...f.targets.map(t => isupN(t.result))), sys = f => isupN(f.systematic.result), best = f => Math.max(maxT(f), sys(f));
+    const cores = bx.filter(f => f.cores !== null && f.cores !== undefined).map(f => +f.cores);
+    const withT = bx.filter(f => f.targets.some(t => t.result)), withS = bx.filter(f => f.systematic.result), both = withT.filter(f => f.systematic.result);
+    html += `<h3>Biopsie (${bx.length} con referto)</h3><div class="cards">
+      ${card('Malattia trovata', frac(bx.filter(f => bxDisease(f) === 'Sì').length, bx.length), 'detection rate')}
+      ${card('Clinicamente significativa', frac(bx.filter(f => best(f) >= 2).length, bx.length), 'ISUP ≥ 2')}
+      ${card('Prelievi per biopsia', cores.length ? `<b>${fmtN(rnd1(cores.reduce((a, b) => a + b, 0) / cores.length))}</b>` : '—', 'media')}</div>`;
+    html += table(['', 'Sul target', 'Sulle sistematiche'], [
+      ['Malattia (ISUP ≥ 1)', frac(withT.filter(f => maxT(f) >= 1).length, withT.length), frac(withS.filter(f => sys(f) >= 1).length, withS.length)],
+      ['Clinicamente significativa (ISUP ≥ 2)', frac(withT.filter(f => maxT(f) >= 2).length, withT.length), frac(withS.filter(f => sys(f) >= 2).length, withS.length)]]);
+    if (both.length) html += table(['Biopsie con target e sistematiche', 'Casi'], [
+      ['Positive solo sul target', frac(both.filter(f => maxT(f) && !sys(f)).length, both.length)],
+      ['Positive solo sulle sistematiche', frac(both.filter(f => !maxT(f) && sys(f)).length, both.length)],
+      ['Positive su entrambi', frac(both.filter(f => maxT(f) && sys(f)).length, both.length)],
+      ['Nessun ISUP su entrambi', frac(both.filter(f => !maxT(f) && !sys(f)).length, both.length)]]);
+    const byP = ['1', '2', '3', '4', '5', 'Non disponibile', ''].map(p => ({p, l: bx.filter(f => bxPirads(f) === p)})).filter(g => g.l.length || ['3', '4', '5'].includes(g.p));
+    html += table(['PI-RADS (per biopsia)', 'N. biopsie', 'Malattia trovata', 'Significativa (ISUP ≥ 2)'], byP.map(g => [/^[1-5]$/.test(g.p) ? 'PI-RADS ' + g.p : g.p || 'Non indicato', g.l.length, frac(g.l.filter(f => bxDisease(f) === 'Sì').length, g.l.length), frac(g.l.filter(f => best(f) >= 2).length, g.l.length)]));
+    const targets = bx.flatMap(f => f.targets).filter(t => t.result);
+    const prs = ['1', '2', '3', '4', '5', ''].map(p => ({p, l: targets.filter(t => String(t.pirads || '') === p)})).filter(g => g.l.length || ['3', '4', '5'].includes(g.p));
+    html += table(['PI-RADS (per singolo target)', 'N. target', 'Positivi (ISUP ≥ 1)', 'Significativi (ISUP ≥ 2)'], prs.map(g => [g.p ? 'PI-RADS ' + g.p : 'Non indicato', g.l.length, frac(g.l.filter(t => isupN(t.result) >= 1).length, g.l.length), frac(g.l.filter(t => isupN(t.result) >= 2).length, g.l.length)]));
+    const grades = bx.map(best);
+    html += table(['Grado massimo per biopsia', 'Casi'], [0, 1, 2, 3, 4, 5].map(g => [g ? 'ISUP ' + g : 'Nessun ISUP (negativa, ASAP, HGPIN, altro)', frac(count(grades, g), bx.length)]));
+  }
+  if (tv.length) {
+    const yes = (k) => { const l = tv.filter(f => f[k] === 'Sì' || f[k] === 'No'); return frac(l.filter(f => f[k] === 'Sì').length, l.length); };
+    html += `<h3 style="margin-top:20px">TURV (${tv.length} con referto)</h3><div class="cards">
+      ${card('Muscolare presente nel pezzo', yes('muscle'), 'esclusi i "non specificato"')}
+      ${card('Muscolare infiltrata', yes('invaded'), 'esclusi i "non valutabile"')}</div>`;
+    const dist = (key, list) => list.map(v => ({v, n: tv.filter(f => (f[key] || '') === v).length})).filter(x => x.n).map(x => [x.v || 'Non indicato', frac(x.n, tv.length)]);
+    html += table(['Grado', 'Casi'], dist('grade', TURV_GRADE)) + table(['Stadio', 'Casi'], dist('stage', [...TURV_STAGE, '']));
+    const pos = TURV_POS.map(p => ({p, n: tv.filter(f => (f.positions || []).includes(p)).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (pos.length) html += table(['Posizione della lesione', 'TURV'], pos.map(x => [x.p, frac(x.n, tv.length)]));
+  }
+  return html;
+}
+
+function viewFu() {
+  const all = fuItems(), due = all.filter(x => x.status === 'due'), wait = all.filter(x => x.status === 'wait').sort((a, b) => a.due - b.due), filled = all.filter(x => x.status === 'filled').reverse();
+  const dueHtml = due.map(x => `<div class="card di" style="border-left:5px solid #e8590c">
+      <div class="di-h"><span class="chip ${x.type === 'bx' ? 'k-mine' : 'k-note'}">${x.type === 'bx' ? 'Biopsia' : 'TURV'}</span><span class="muted">eseguita ${fuDate(x.date)}</span></div>
+      <div style="margin-top:4px">${caseInfo(x)}</div>
+      ${x.r.comment ? `<div class="cm">💬 ${esc(x.r.comment)}</div>` : ''}
+      <div style="margin-top:8px;font-weight:600">${x.type === 'bx' ? 'È passato un mese: qual era il PI-RADS? Inseriscilo con l\'esito.' : 'È passato un mese: com\'è l\'istologico?'}</div>
+      <div class="row" style="margin-top:8px">${refInput(x)}<button class="btn primary sm" data-act="fuopen" data-key="${esc(x.key)}">Compila</button><button class="btn sm" data-act="fusnooze" data-key="${esc(x.key)}">Referto non pronto: richiedimelo tra 2 settimane</button></div></div>`).join('');
+  const waitHtml = wait.length ? `<div class="tbl-wrap"><table><thead><tr><th>Eseguita</th><th>Intervento</th><th>Riferimento</th><th>FU dal</th><th></th></tr></thead><tbody>${wait.map(x => `<tr><td>${fuDate(x.date)}</td><td>${caseInfo(x)}</td><td>${refInput(x)}</td><td>${fmtDMY(x.due)}${x.r.snooze ? ' <span class="chip">rimandato</span>' : ''}</td><td><button class="btn sm" data-act="fuopen" data-key="${esc(x.key)}">Compila ora</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">Nessuno in attesa.</div>';
+  const edit = x => `<button class="btn sm" data-act="fuopen" data-key="${esc(x.key)}">✏️</button>`;
+  const lost = x => x.r.done ? '' : ' <span class="tag" style="cursor:default" title="La spunta Fatto è stata tolta">spunta tolta</span>';
+  const bx = filled.filter(x => x.type === 'bx'), tv = filled.filter(x => x.type === 'turv');
+  const bxHtml = bx.length ? `<div class="tbl-wrap"><table><thead><tr><th>Eseguita</th><th>Riferimento</th><th class="c">PI-RADS</th><th class="c">Malattia</th><th class="c">N. biopsie</th><th>Target (PI-RADS → esito)</th><th>Sistematiche</th><th>Note</th><th></th></tr></thead><tbody>${bx.map(x => { const f = x.r.fu; return `<tr>
+      <td>${fuDate(x.date)}<div class="sm">${esc(x.r.snap.operator || '')}${lost(x)}</div></td><td>${esc(x.r.ref || '—')}</td>
+      <td class="c"><b>${esc(bxPirads(f) || '—')}</b></td><td class="c"><b style="color:${bxDisease(f) === 'Sì' ? '#c92a2a' : bxDisease(f) === 'No' ? 'var(--ok)' : 'inherit'}">${bxDisease(f)}</b></td><td class="c">${esc(f.cores ?? '—')}</td>
+      <td>${f.targets.length ? f.targets.map((t, i) => `<div>T${i + 1}: PI-RADS ${esc(t.pirads || '—')} → <b>${esc(t.result || '—')}</b>${t.note ? ` <span class="muted">(${esc(t.note)})</span>` : ''}</div>`).join('') : '<span class="muted">nessun target</span>'}</td>
+      <td><b>${esc(f.systematic.result || '—')}</b>${f.systematic.note ? ` <span class="muted">(${esc(f.systematic.note)})</span>` : ''}</td><td style="white-space:pre-wrap">${esc(f.note || '')}</td><td>${edit(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">Nessuna biopsia compilata.</div>';
+  const tvHtml = tv.length ? `<div class="tbl-wrap"><table><thead><tr><th>Eseguita</th><th>Riferimento</th><th>Posizione lesione</th><th class="c">Muscolare nel pezzo</th><th class="c">Muscolare infiltrata</th><th>Grado</th><th>Stadio</th><th>Note</th><th></th></tr></thead><tbody>${tv.map(x => { const f = x.r.fu; return `<tr>
+      <td>${fuDate(x.date)}<div class="sm">${esc(x.r.snap.operator || '')}${lost(x)}</div></td><td>${esc(x.r.ref || '—')}</td>
+      <td>${esc([...(f.positions || []), f.posNote].filter(Boolean).join(', ') || '—')}</td><td class="c">${esc(f.muscle || '—')}</td><td class="c">${esc(f.invaded || '—')}</td><td><b>${esc(f.grade || '—')}</b></td><td>${esc(f.stage || '—')}</td><td style="white-space:pre-wrap">${esc(f.note || '')}</td><td>${edit(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">Nessuna TURV compilata.</div>';
+  return `<h2>🔬 Follow-up</h2>
+    <p class="muted" style="margin:-4px 0 10px">Le tue <b>biopsie</b> e <b>TURV (RTUv)</b> spuntate come <b>Fatto</b> compaiono qui un mese dopo l'intervento. Scrivi il <b>codice paziente</b> (qui, in Sale della settimana o nella tabella Interventi) per ritrovarlo. Non inserire nomi o date di nascita.</p>
+    <div class="card" style="margin-bottom:12px"><div class="field" style="margin:0"><label>🔎 Cerca paziente</label><input id="pt-q" autocomplete="off" placeholder="Scrivi il codice paziente (anche solo una parte)…" value="${esc(ptQ)}"></div><div id="pt-res">${ptResults()}</div></div>
+    <h2>Da compilare (${due.length})</h2>${dueHtml || '<div class="muted">Niente da compilare per ora.</div>'}
+    <h2>In attesa (${wait.length})</h2>${waitHtml}
+    <h2>📊 Statistiche dei risultati</h2>${fuStats(filled)}
+    <h2>Biopsie compilate (${bx.length}${bx.length ? ` · malattia in ${bx.filter(x => bxDisease(x.r.fu) === 'Sì').length}` : ''})</h2>${bxHtml}
+    <h2>TURV compilate (${tv.length})</h2>${tvHtml}`;
+}
+const opts = (list, sel, empty = '— scegli —') => `<option value="">${empty}</option>${list.map(o => `<option ${o === sel ? 'selected' : ''}>${esc(o)}</option>`).join('')}`;
+const targetRow = (t = {}) => `<div class="fu-t card" style="padding:8px 10px;margin-bottom:6px"><div class="row"><b class="fu-tn">Target</b>
+    <label>PI-RADS <select class="t-pi">${opts(['1', '2', '3', '4', '5'], String(t.pirads || ''), '—')}</select></label>
+    <label>Malattia sul target <select class="t-res">${opts(BX_RES, t.result)}</select></label>
+    <input class="t-note" value="${esc(t.note || '')}" placeholder="Sede / note" style="flex:1;min-width:140px">
+    <button class="icon" data-act="fu-delt" title="Togli target">✕</button></div></div>`;
+function countTargets() { const rows = [...dlg().querySelectorAll('.fu-t')]; rows.forEach((r, i) => $('.fu-tn', r).textContent = 'Target ' + (i + 1)); const c = $('#fu-ntar'); if (c) c.textContent = rows.length; }
+function openFu(key) {
+  const x = fuItems().find(i => i.key === key); if (!x) return;
+  const f = x.r.fu || {}, yn = (v, list) => opts(list, v);
+  const head = `<div style="margin-bottom:10px">${caseInfo(x)} <span class="muted">· eseguita ${fuDate(x.date)}</span></div>
+    <div class="field"><label>Codice paziente</label><input id="fu-ref" autocomplete="off" value="${esc(x.r.ref || '')}"></div>`;
+  const body = x.type === 'bx' ? `
+    <div class="field"><label>PI-RADS</label><select id="fu-pirads" style="max-width:220px">${opts(['1', '2', '3', '4', '5', 'Non disponibile'], f.type ? bxPirads(f) : '')}</select></div>
+    <div class="field"><label>Numero di biopsie (prelievi totali)</label><input type="number" id="fu-cores" min="0" max="99" style="max-width:120px" value="${esc(f.cores ?? '')}"></div>
+    <div class="field"><label>Target: <span id="fu-ntar">0</span></label><div id="fu-targets">${(f.targets || []).map(targetRow).join('')}</div><button class="btn sm" data-act="fu-addt">+ Aggiungi target</button></div>
+    <div class="field"><label>Malattia sulle sistematiche</label><div class="row"><select id="fu-sys">${opts(BX_RES, (f.systematic || {}).result)}</select><input id="fu-sysnote" value="${esc((f.systematic || {}).note || '')}" placeholder="Note (es. quanti prelievi positivi, sede)" style="flex:1;min-width:200px"></div></div>` : `
+    <div class="field"><label>Posizione della lesione (anche più di una)</label><div class="checks">${TURV_POS.map(p => `<label><input type="checkbox" class="fu-pos" value="${esc(p)}" ${(f.positions || []).includes(p) ? 'checked' : ''}> ${esc(p)}</label>`).join('')}</div>
+      <input id="fu-posnote" value="${esc(f.posNote || '')}" placeholder="Altra posizione / dettagli (numero e dimensioni)" style="margin-top:6px"></div>
+    <div class="row"><div class="field"><label>Muscolare presente nel pezzo resecato</label><select id="fu-mus">${yn(f.muscle, ['Sì', 'No', 'Non specificato'])}</select></div>
+      <div class="field"><label>Muscolare infiltrata</label><select id="fu-inv">${yn(f.invaded, ['No', 'Sì', 'Non valutabile'])}</select></div></div>
+    <div class="row"><div class="field"><label>Grado di malattia diagnosticato</label><select id="fu-grade">${opts(TURV_GRADE, f.grade)}</select></div>
+      <div class="field"><label>Stadio (facoltativo)</label><select id="fu-stage">${opts(TURV_STAGE, f.stage, '—')}</select></div></div>`;
+  openDlg(`Follow-up ${x.type === 'bx' ? 'biopsia' : 'TURV'}`, `${head}${body}<div class="field"><label>Note</label><textarea id="fu-note">${esc(f.note || '')}</textarea></div>`,
+    `${x.r.fu ? `<button class="btn danger" style="margin-right:auto" data-act="fudel" data-key="${esc(key)}">Cancella questo FU</button>` : ''}<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="fusave" data-key="${esc(key)}">Salva</button>`);
+  countTargets();
+}
+function saveFu(key) {
+  const x = fuItems().find(i => i.key === key); if (!x) return;
+  let fu;
+  if (x.type === 'bx') {
+    const pirads = $('#fu-pirads').value;
+    if (!pirads) { toast('Scegli il PI-RADS'); return; }
+    const c = $('#fu-cores').value;
+    fu = {type: 'bx', pirads, cores: c === '' ? null : Math.max(0, Math.round(+c)),
+      targets: [...dlg().querySelectorAll('.fu-t')].map(r => ({pirads: $('.t-pi', r).value, result: $('.t-res', r).value, note: $('.t-note', r).value.trim()})),
+      systematic: {result: $('#fu-sys').value, note: $('#fu-sysnote').value.trim()}};
+    if (!fu.systematic.result && !fu.targets.some(t => t.result)) { toast('Inserisci l\'esito sulle sistematiche o su un target'); return; }
+  } else {
+    const grade = $('#fu-grade').value;
+    if (!grade) { toast('Scegli il grado diagnosticato'); return; }
+    fu = {type: 'turv', positions: [...dlg().querySelectorAll('.fu-pos:checked')].map(i => i.value), posNote: $('#fu-posnote').value.trim(), muscle: $('#fu-mus').value, invaded: $('#fu-inv').value, grade, stage: $('#fu-stage').value};
+  }
+  fu.note = $('#fu-note').value.trim(); fu.savedAt = todayISO();
+  const r = S.done[key]; r.fu = fu; r.ref = $('#fu-ref').value.trim(); delete r.snooze;
+  save(); closeDlg(); render(); toast('Follow-up salvato');
+}
+
+/* ---------- rinomina / unisci fellow ---------- */
+function renameFellow(oldN, newRaw) {
+  if (!oldN || !newRaw) { toast('Scrivi il nuovo nome'); return; }
+  const existing = S.fellows.find(f => f.toLowerCase() === newRaw.toLowerCase());
+  const newN = existing || newRaw;
+  if (newN === oldN) { toast('Il nome è già questo'); return; }
+  const merge = !!existing;
+  const n = Object.values(S.weeks).reduce((a, w) => a + w.entries.filter(e => e.fellows.includes(oldN)).length, 0);
+  const msg = merge ? `Unire "${oldN}" con "${newN}"?\n${n} interventi di "${oldN}" passeranno a "${newN}" e "${oldN}" sparirà dall'elenco.`
+                    : `Rinominare "${oldN}" in "${newN}" in tutte le settimane (${n} interventi)?`;
+  if (!confirm(msg)) return;
+  const mapF = arr => { const out = []; arr.forEach(x => { const y = x === oldN ? newN : x; if (!out.includes(y)) out.push(y); }); return out; };
+  Object.values(S.weeks).forEach(w => {
+    w.entries.forEach(e => e.fellows = mapF(e.fellows));
+    if (w.adj && w.adj[oldN] != null) { w.adj[newN] = (w.adj[newN] || 0) + w.adj[oldN]; delete w.adj[oldN]; if (!w.adj[newN]) delete w.adj[newN]; }
+  });
+  Object.values(S.done).forEach(r => { if (r.snap) r.snap.fellows = mapF(r.snap.fellows); });
+  S.fellows = merge ? S.fellows.filter(f => f !== oldN) : S.fellows.map(f => f === oldN ? newN : f);
+  if (S.me === oldN) S.me = newN;
+  save(); render(); toast(merge ? `"${oldN}" unito a "${newN}"` : `"${oldN}" rinominato in "${newN}"`);
+}
+
+/* ---------- esportazione (JSON / Excel) ---------- */
+async function saveBlob(blob, name, desc, accept) {
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: name, types: [{description: desc, accept}]});
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      toast('Salvato: ' + h.name); return;
+    } catch (e) { if (e && e.name === 'AbortError') return; /* altrimenti: download normale */ }
+  }
+  const u = document.createElement('a'); u.href = URL.createObjectURL(blob); u.download = name; u.click();
+  toast('Scaricato: ' + name);
+}
+const caseText = e => `${e.procedure}${e.operator ? ' (' + e.operator + ')' : ''}${e.fellows.length ? ' -- ' + e.fellows.join('/') : ''}`;
+function weekSheet(wk) {
+  const w = S.weeks[wk], ws = {}, merges = [], NC = 15;
+  const enc = (r, c) => XLSX.utils.encode_cell({r, c});
+  const put = (r, c, v) => { if (v !== '' && v != null) ws[enc(r, c)] = {t: 's', v: String(v)}; };
+  put(0, 0, `WEEK ${fmtDMY(dayDate(wk, 0))}-${fmtDMY(dayDate(wk, 6))}`);
+  ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'].forEach((n, d) => { put(1, 1 + 2 * d, n); merges.push({s: {r: 1, c: 1 + 2 * d}, e: {r: 1, c: 2 + 2 * d}}); });
+  const bySala = {}; w.entries.forEach(e => (bySala[e.sala || '0'] ||= []).push(e));
+  const salas = Object.keys(bySala).sort((a, b) => (isNaN(a) ? 999 : +a) - (isNaN(b) ? 999 : +b) || a.localeCompare(b));
+  let r = 2;
+  for (const s of salas) {
+    const cols = []; let h = 1;
+    for (let d = 0; d < 7; d++) {
+      const am = bySala[s].filter(e => e.day === d && e.period === 'AM'), pm = bySala[s].filter(e => e.day === d && e.period === 'PM');
+      cols.push({am, pm}); h = Math.max(h, am.length + pm.length);
+    }
+    put(r, 0, 'SALLE ' + s); if (h > 1) merges.push({s: {r, c: 0}, e: {r: r + h - 1, c: 0}});
+    cols.forEach(({am, pm}, d) => {
+      let i = r; const c = 1 + 2 * d;
+      am.forEach(e => put(i++, c + 1, caseText(e)));
+      if (pm.length) { put(i, c, 'APREM'); pm.forEach(e => put(i++, c + 1, caseText(e))); }
+    });
+    r += h;
+  }
+  ws['!ref'] = `A1:${enc(Math.max(r, 3) - 1, NC - 1)}`; ws['!merges'] = merges;
+  ws['!cols'] = [{wch: 12}, ...Array.from({length: 7}, () => [{wch: 9}, {wch: 46}]).flat()];
+  return ws;
+}
+async function exportXlsx() {
+  await loadXLSX();
+  const wb = XLSX.utils.book_new(), A = XLSX.utils.aoa_to_sheet, ws = weeksSorted();
+  const used = new Set();
+  ws.forEach(wk => {
+    let nm = fmtDM(dayDate(wk, 0)).replace('/', '.') + '-' + fmtDM(dayDate(wk, 6)).replace('/', '.');
+    if (used.has(nm)) nm += '.' + String(dayDate(wk, 0).getUTCFullYear()).slice(2);
+    used.add(nm); XLSX.utils.book_append_sheet(wb, weekSheet(wk), nm);
+  });
+  // Conteggi (settimana e cumulato)
+  const cnt = [['Fellow', ...ws.map(weekShort), 'Totale'], ...S.fellows.map(f => [f, ...ws.map(wk => weekCount(wk, f)), total(f)]),
+    [], ['Cumulato', ...ws.map(weekShort)], ...S.fellows.map(f => { const c = cumulative(f); return [f, ...ws.map(wk => c[wk])]; })];
+  XLSX.utils.book_append_sheet(wb, A(cnt), 'Conteggi');
+  // Interventi x fellow
+  const P = {}, gp = n => P[norm(n)] ||= {name: n, k: norm(n), C: {}, A: {}, tot: 0};
+  gp('HoLEP'); (S.major || []).forEach(gp);
+  ws.forEach(wk => S.weeks[wk].entries.forEach(e => { const m = gp(e.procedure); m.tot++; e.fellows.forEach((f, i) => { const x = i === 0 ? 'C' : 'A'; m[x][f] = (m[x][f] || 0) + 1; }); }));
+  const mk = (S.major || []).map(norm), ord = m => m.k === 'holep' ? 0 : mk.includes(m.k) ? 1 : 2;
+  const list = Object.values(P).sort((a, b) => ord(a) - ord(b) || b.tot - a.tot || a.name.localeCompare(b.name));
+  const inter = [['Intervento', ...S.fellows, 'Totale'], ...list.map(m => [m.name, ...S.fellows.map(f => (m.C[f] || 0) + (m.A[f] || 0)), m.tot]),
+    [], ['Interventi maggiori (Console / Assistenza)', ...S.fellows, 'Totale'],
+    ...list.filter(m => mk.includes(m.k) && m.k !== 'holep').map(m => [m.name, ...S.fellows.map(f => `${m.C[f] || 0} / ${m.A[f] || 0}`), `${sum(m.C)} / ${sum(m.A)}`])];
+  XLSX.utils.book_append_sheet(wb, A(inter), 'Interventi');
+  // spunte personali
+  const mine = doneRecs().sort((a, b) => dayDate(a.snap.wk, a.snap.day) - dayDate(b.snap.wk, b.snap.day));
+  XLSX.utils.book_append_sheet(wb, A([['Data', 'Intervento', 'Sala', 'Turno', 'Operatore', 'Ruolo', 'Con', 'Commento', 'Voto (1-10)'],
+    ...mine.map(r => [fmtDMY(dayDate(r.snap.wk, r.snap.day)), r.snap.procedure, r.snap.sala, r.snap.period === 'AM' ? 'Mattina' : 'Pomeriggio', r.snap.operator, snapRole(r) === 'C' ? 'Console' : 'Assistenza', r.snap.fellows.filter(x => x !== me()).join(', '), r.comment || '', r.rating || ''])]), 'Mie spunte');
+  XLSX.utils.book_append_sheet(wb, A([['Data', 'Commento'], ...(S.notes || []).slice().sort((a, b) => a.date.localeCompare(b.date)).map(n => [fmtDMY(new Date(n.date + 'T00:00:00Z')), n.text])]), 'Diario');
+  const com = [['Data', 'Intervento', 'Sala', 'Turno', 'Operatore', 'Fellow', 'Commento']];
+  ws.forEach(wk => S.weeks[wk].entries.forEach(e => { const t = getComment(wk, e); if (t) com.push([fmtDMY(dayDate(wk, e.day)), e.procedure, e.sala, e.period === 'AM' ? 'Mattina' : 'Pomeriggio', e.operator, e.fellows.join(', '), t]); }));
+  XLSX.utils.book_append_sheet(wb, A(com), 'Commenti');
+  XLSX.utils.book_append_sheet(wb, A([['Codice paziente', 'Data', 'Intervento', 'Operatore', 'Sala', 'Fellow', 'Esito follow-up'],
+    ...codedCases().map(x => { const s = x.e || x.snap; return [x.ref, fmtDMY(x.date), s.procedure, s.operator, s.sala, (s.fellows || []).join(', '), x.r && x.r.fu ? fuSummary(x.r.fu) : '']; })]), 'Pazienti');
+  const fus = fuItems().filter(x => x.r.fu);
+  XLSX.utils.book_append_sheet(wb, A([['Data intervento', 'Riferimento', 'Operatore', 'PI-RADS', 'Malattia', 'N. biopsie', 'N. target', 'Target (PI-RADS, esito, note)', 'Sistematiche', 'Note sistematiche', 'Note'],
+    ...fus.filter(x => x.type === 'bx').map(x => { const f = x.r.fu; return [fmtDMY(x.date), x.r.ref || '', x.r.snap.operator, bxPirads(f), bxDisease(f), f.cores ?? '', f.targets.length, f.targets.map((t, i) => `T${i + 1}: PI-RADS ${t.pirads || '-'} ${t.result || '-'}${t.note ? ' (' + t.note + ')' : ''}`).join('; '), f.systematic.result, f.systematic.note, f.note]; })]), 'FU Biopsie');
+  XLSX.utils.book_append_sheet(wb, A([['Data intervento', 'Riferimento', 'Operatore', 'Posizione lesione', 'Muscolare nel pezzo', 'Muscolare infiltrata', 'Grado', 'Stadio', 'Note'],
+    ...fus.filter(x => x.type === 'turv').map(x => { const f = x.r.fu; return [fmtDMY(x.date), x.r.ref || '', x.r.snap.operator, [...(f.positions || []), f.posNote].filter(Boolean).join(', '), f.muscle, f.invaded, f.grade, f.stage, f.note]; })]), 'FU TURV');
+  const buf = XLSX.write(wb, {type: 'array', bookType: 'xlsx'});
+  const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  await saveBlob(new Blob([buf], {type: mime}), 'imm-planning-' + todayISO() + '.xlsx', 'Excel', {[mime]: ['.xlsx']});
+}
+
+let pending = [];
+function openUpload() {
+  pending = [];
+  openDlg('Carica il planning', `
+    <label class="drop" id="drop" style="display:block">📊 Trascina qui il <b>file Excel</b> (.xlsx) oppure 📷 una o più <b>foto</b> del planning, o clicca per sceglierli
+      <input type="file" id="files" accept="image/*,.xlsx,.xlsm,.xls,.xlsb,.ods" multiple hidden></label>
+    <p class="muted" style="font-size:13px">
+      <b>Excel</b>: letto direttamente, gratis e senza errori di lettura — scaricalo da Google Sheets con <i>File → Scarica → Microsoft Excel (.xlsx)</i>. Se il file ha più schede settimanali le importa tutte.<br>
+      <b>Foto</b>: lette dall'AI di Claude, richiedono la API key ${S.settings.apiKey ? '(già inserita ✓)' : '<b style="color:var(--warn)">(non ancora inserita: vai in Impostazioni)</b>'}.</p>
+    <div id="up-status"></div>`);
+}
+async function toJpegB64(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.92).split(',')[1];
+}
+const SCHEMA = {
+  type: 'object',
+  properties: {
+    week_start: {type: 'string', description: 'Data del LUNEDÌ della settimana, formato YYYY-MM-DD (dall\'intestazione "WEEK gg/mm/aaaa-gg/mm/aaaa")'},
+    entries: {type: 'array', description: 'Un elemento per OGNI riga/intervento, anche se due righe sono identiche', items: {type: 'object', properties: {
+      day: {type: 'integer', minimum: 0, maximum: 6, description: '0=Lunedì … 6=Domenica'},
+      sala: {type: 'string', description: 'Numero sala, es. "5", "7", "8"'},
+      period: {type: 'string', enum: ['AM', 'PM']},
+      procedure: {type: 'string', description: 'Nome intervento SENZA sigla tra parentesi, es. "HoLEP", "Biopsie", "Nephrectomie partielle"'},
+      operator: {type: 'string', description: 'Sigla operatore tra parentesi, senza parentesi, es. "PM", "XC", "EB"'},
+      fellows: {type: 'array', items: {type: 'string'}, description: 'Fellow dopo "--", separati da "/"'}
+    }, required: ['day', 'sala', 'period', 'procedure', 'operator', 'fellows']}},
+    warnings: {type: 'array', items: {type: 'string'}, description: 'Dubbi o parti illeggibili'}
+  },
+  required: ['week_start', 'entries']
+};
+function buildPrompt() {
+  return `Questa è la foto di un planning chirurgico settimanale (Google Sheets) di un reparto di urologia.
+
+Struttura:
+- Riga 1: "WEEK gg/mm/aaaa-gg/mm/aaaa" (la settimana, da lunedì a domenica).
+- Colonne per giorno: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY. Ogni giorno ha due sotto-colonne: a sinistra le celle verdi "APREM", a destra gli interventi. La foto può essere inclinata: assegna ogni intervento al giorno corretto guardando l'intestazione della sua colonna.
+- Righe raggruppate per sala (SALLE 5, SALLE 7, SALLE 8), ognuna con un colore di sfondo.
+- Ogni intervento è una riga del tipo: "NOME INTERVENTO (SIGLA) -- Fellow1/Fellow2". La SIGLA tra parentesi è l'OPERATORE (il chirurgo). I nomi dopo "--" sono i FELLOW.
+- La cella verde "APREM" in una sala, in un dato giorno, segna l'inizio del pomeriggio: le righe di quella sala/giorno dalla riga dell'APREM in poi sono PM, quelle sopra sono AM. Se in quella sala/giorno non c'è APREM, tutto è AM.
+- IGNORA la tabellina in basso (HoLEP / Console / Assistance con i numeri): non è un dato da usare.
+
+Regole:
+- Ogni riga di intervento = un elemento in "entries", anche se due righe sono identiche (es. due righe "HoLEP (XC) -- Nome" sono 2 interventi).
+- Mantieni nell'array "fellows" lo STESSO ORDINE in cui i nomi sono scritti nella riga (il primo nome conta: è la console).
+- Fellow noti: ${S.fellows.join(', ')}. Normalizza l'ortografia a questi nomi (correggi piccole differenze di ortografia).
+- Non inventare nulla: se qualcosa è illeggibile, mettilo in "warnings".
+Restituisci il risultato chiamando lo strumento save_schedule.`;
+}
+async function extract(file) {
+  const data = await toJpegB64(file);
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {'content-type': 'application/json', 'x-api-key': S.settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'},
+    body: JSON.stringify({
+      model: S.settings.model || 'claude-sonnet-5-5', max_tokens: 8000,
+      tools: [{name: 'save_schedule', description: 'Salva il planning settimanale letto dalla foto', input_schema: SCHEMA}],
+      tool_choice: {type: 'tool', name: 'save_schedule'},
+      messages: [{role: 'user', content: [{type: 'image', source: {type: 'base64', media_type: 'image/jpeg', data}}, {type: 'text', text: buildPrompt()}]}]
+    })
+  });
+  if (!res.ok) throw new Error('Errore API ' + res.status + ': ' + (await res.text()).slice(0, 400));
+  const j = await res.json();
+  const tu = (j.content || []).find(c => c.type === 'tool_use');
+  if (!tu) throw new Error('Risposta senza dati.');
+  return tu.input;
+}
+async function processFiles(files) {
+  const st = $('#up-status'); pending = [];
+  const errs = [];
+  for (let i = 0; i < files.length; i++) {
+    st.innerHTML = `<p><span class="spin"></span>Leggo il file ${i + 1} di ${files.length}…${isExcel(files[i]) ? '' : ' (le foto richiedono 20–60 secondi)'}</p>` + errs.map(e => `<div class="err">${esc(e)}</div>`).join('');
+    try {
+      if (isExcel(files[i])) { pending.push(...await readExcel(files[i])); continue; }
+      if (!S.settings.apiKey) throw new Error('Per leggere le foto serve la API key (Impostazioni). Il file Excel invece funziona senza.');
+      const r = await extract(files[i]);
+      r.entries = (r.entries || []).map(e => ({id: uid(), day: +e.day || 0, sala: String(e.sala ?? ''), period: e.period === 'PM' ? 'PM' : 'AM', procedure: normProc(e.procedure), operator: normOp(e.operator), fellows: (e.fellows || []).map(n => parseFellows(n)[0]).filter(Boolean)}));
+      r.name = files[i].name; pending.push(r);
+    } catch (err) { errs.push(files[i].name + ': ' + err.message); }
+  }
+  if (!pending.length) { st.innerHTML = errs.map(e => `<div class="err">${esc(e)}</div>`).join(''); return; }
+  showReview(errs);
+}
+function showReview(errs = []) {
+  const body = errs.map(e => `<div class="err">${esc(e)}</div>`).join('') + pending.map((r, i) => `
+    <section class="week-block" data-i="${i}">
+      <div class="row"><h4 style="margin:0">${esc(r.name)}</h4><label>Lunedì della settimana: <input type="date" class="r-start" value="${esc(r.week_start)}"></label>
+        <span class="muted r-info"></span></div>
+      <label class="r-keepwrap warn" style="display:none"><input type="checkbox" class="r-keep"> <b>Tieni la mia versione</b> (non sostituire questa settimana): contiene modifiche fatte a mano nell'app che andrebbero perse.</label>
+      ${(r.warnings || []).map(w => `<div class="warn">⚠️ ${esc(w)}</div>`).join('')}
+      <div class="r-ed" style="margin-top:8px">${editorHTML(r.entries)}</div>
+    </section>`).join('');
+  openDlg('Controlla quello che ho letto', `<div class="ok">Ho letto ${pending.reduce((a, r) => a + r.entries.length, 0)} interventi. Controlla e correggi se serve, poi salva. Le correzioni manuali già fatte ai conteggi di una settimana restano.</div>${body}`,
+    `<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="saveupload">Salva</button>`);
+  dlg().querySelectorAll('.r-start').forEach(updateStartInfo);
+}
+function updateStartInfo(inp) {
+  const info = $('.r-info', inp.closest('section')); const v = inp.value;
+  if (!v) { info.textContent = '⚠️ data mancante'; return; }
+  const dow = new Date(v + 'T00:00:00Z').getUTCDay();
+  const ed = !!(S.weeks[v] && S.weeks[v].edited);
+  info.textContent = (dow !== 1 ? '⚠️ non è un lunedì · ' : '') + (S.weeks[v] ? (ed ? '⚠️ settimana già presente, modificata a mano' : '⚠️ settimana già presente: verrà sostituita') : 'nuova settimana');
+  const wrap = $('.r-keepwrap', inp.closest('section')), keep = $('.r-keep', wrap);
+  wrap.style.display = ed ? '' : 'none';
+  if (ed && wrap.dataset.init !== v) { keep.checked = true; wrap.dataset.init = v; }   // di default NON sovrascrive
+  if (!ed) { keep.checked = false; wrap.dataset.init = ''; }
+}
+function saveUpload() {
+  const secs = [...dlg().querySelectorAll('section[data-i]')];
+  for (const s of secs) if (!$('.r-start', s).value) { toast('Inserisci la data del lunedì'); return; }
+  let n = 0, skipped = 0; const added = [];
+  secs.forEach(s => {
+    if ($('.r-keep', s).checked) { skipped++; return; }
+    const wk = $('.r-start', s).value, entries = readEditor($('.r-ed', s));
+    added.push(...ensureFellows(entries));
+    S.weeks[wk] = {start: wk, entries, adj: (S.weeks[wk] && S.weeks[wk].adj) || {}}; n++;
+    selWeek = wk;
+  });
+  save(); closeDlg(); tab = 'home'; selWeek = currentWeekKey(); render();
+  toast(`Salvate ${n} settimane` + (skipped ? ` · ${skipped} lasciate come le avevi modificate` : '') + (added.length ? ` · nuovi fellow: ${added.join(', ')}` : ''));
+}
+
+/* ============================================================
+   Sincronizzazione con Google Drive: file nella cartella dati nascosta dell'app,
+   cifrato sul dispositivo (AES-GCM) con una frase segreta scelta dall'utente
+   ============================================================ */
+const SYNC_CFG = 'imm-sync-cfg', SYNC_BASE = 'imm-sync-base', SYNC_TOKEN = 'imm-sync-token', SYNC_FILE = 'imm-sync.json';
+const SYNC_KEYS = ['fellows', 'weeks', 'major', 'done', 'cc', 'refs', 'notes', 'me'];
+const GIS_URL = 'https://accounts.google.com/gsi/client';
+const readStore = (store, k) => { try { return JSON.parse(window[store].getItem(k)); } catch (e) { return null; } };
+const writeStore = (store, k, v) => { try { if (v === null) window[store].removeItem(k); else window[store].setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+let syncCfg = readStore('localStorage', SYNC_CFG) || {clientId: '', pass: '', last: ''};
+let syncToken = readStore('sessionStorage', SYNC_TOKEN);
+let syncTimer = null, syncing = false, applyingSync = false, syncState = '', syncError = '';
+const syncReady = () => !!(syncCfg.clientId && syncCfg.pass);
+const canSyncHere = () => location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+const tokenValid = () => !!syncToken && syncToken.exp > Date.now() + 30000;
+const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+const pickData = () => clone(Object.fromEntries(SYNC_KEYS.map(k => [k, S[k]])));
+const isEmptyData = d => !['weeks', 'done', 'cc', 'refs'].some(k => Object.keys(d[k] || {}).length) && !(d.notes || []).length;
+
+/* ---------- unione a tre vie: ultima versione sincronizzata, questo dispositivo, Drive ---------- */
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+function same(a, b) {
+  if (a === b) return true;
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((v, i) => same(v, b[i]));
+  if (!isObj(a) || !isObj(b)) return false;
+  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+  return ka.length === kb.length && ka.every(k => same(a[k], b[k]));
+}
+function merge3(base, mine, theirs, key) {
+  if (same(mine, theirs)) return mine;
+  if (same(mine, base)) return theirs;
+  if (same(theirs, base)) return mine;
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    const all = [...mine, ...theirs], b = Array.isArray(base) ? base : [];
+    if (all.every(x => typeof x === 'string')) return [...new Set(all)].filter(x => !(b.includes(x) && (!mine.includes(x) || !theirs.includes(x))));
+    if (all.every(x => isObj(x) && x.id)) {
+      // una settimana ricaricata da capo non ha righe in comune: non la mescolo, per non creare doppioni
+      if (key === 'entries') { const ids = new Set(b.map(x => x.id)); if (!mine.some(x => ids.has(x.id)) || !theirs.some(x => ids.has(x.id))) return mine; }
+      const map = l => Object.fromEntries(l.map(x => [x.id, x]));
+      const m = merge3(map(b), map(mine), map(theirs));
+      return [...new Set(all.map(x => x.id))].filter(id => m[id] !== undefined).map(id => m[id]);
+    }
+    return mine;
+  }
+  if (isObj(mine) && isObj(theirs)) {
+    const b = isObj(base) ? base : {}, out = {};
+    new Set([...Object.keys(mine), ...Object.keys(theirs)]).forEach(k => { const v = merge3(b[k], mine[k], theirs[k], k); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  return mine !== undefined ? mine : theirs;   // stesso valore cambiato da entrambi: vale questo dispositivo
+}
+
+/* ---------- cifratura ---------- */
+const toB64 = buf => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(pass, salt) {
+  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256'}, raw, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+}
+async function seal(obj, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await deriveKey(pass, salt), new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({app: 'imm-planning', v: 1, salt: toB64(salt), iv: toB64(iv), data: toB64(data)});
+}
+async function unseal(text, pass) {
+  let j; try { j = JSON.parse(text); } catch (e) { j = {}; }
+  if (j.app !== 'imm-planning') throw new Error('Il file sul Drive non è riconosciuto: non l\'ho toccato.');
+  try {
+    const plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: fromB64(j.iv)}, await deriveKey(pass, fromB64(j.salt)), fromB64(j.data));
+    return JSON.parse(new TextDecoder().decode(plain));
+  } catch (e) { throw new Error('Frase segreta errata: i dati sul Drive non sono stati toccati.'); }
+}
+
+/* ---------- Google ---------- */
+function loadGIS() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = GIS_URL; s.onload = res;
+    s.onerror = () => { s.remove(); rej(new Error('Google non raggiungibile: controlla la connessione.')); };
+    document.head.appendChild(s);
+  });
+}
+async function getToken() {
+  if (tokenValid()) return;
+  if (!(window.google && google.accounts && google.accounts.oauth2)) await loadGIS();
+  await new Promise((res, rej) => {
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: syncCfg.clientId, scope: 'https://www.googleapis.com/auth/drive.appdata',
+      callback: t => {
+        if (t.error) return rej(new Error('Accesso Google negato: ' + t.error));
+        syncToken = {value: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000};
+        writeStore('sessionStorage', SYNC_TOKEN, syncToken); res();
+      },
+      error_callback: () => rej(new Error('Finestra di accesso Google chiusa o bloccata: premi di nuovo Sincronizza.'))
+    });
+    client.requestAccessToken({prompt: ''});
+  });
+}
+async function gdrive(url, opts = {}) {
+  const r = await fetch(url, {...opts, headers: {Authorization: 'Bearer ' + syncToken.value, ...(opts.headers || {})}});
+  if (r.status === 401) { syncToken = null; writeStore('sessionStorage', SYNC_TOKEN, null); throw new Error('Accesso Google scaduto: premi Sincronizza.'); }
+  if (!r.ok) throw new Error('Google Drive ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return r;
+}
+const API = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
+async function findSyncFile() {
+  const r = await gdrive(`${API}?spaces=appDataFolder&q=${encodeURIComponent(`name='${SYNC_FILE}'`)}&orderBy=${encodeURIComponent('modifiedTime desc')}&fields=${encodeURIComponent('files(id,version)')}`);
+  return (await r.json()).files[0] || null;
+}
+async function writeSyncFile(file, content) {
+  if (file) return gdrive(`${UP}/${file.id}?uploadType=media`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: content});
+  const b = 'imm' + uid(), meta = JSON.stringify({name: SYNC_FILE, parents: ['appDataFolder']});
+  const body = `--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${content}\r\n--${b}--`;
+  return gdrive(`${UP}?uploadType=multipart`, {method: 'POST', headers: {'Content-Type': `multipart/related; boundary=${b}`}, body});
+}
+
+/* ---------- ciclo di sincronizzazione ---------- */
+function setSyncState(state, msg = '') {
+  syncState = state; syncError = msg;
+  const btn = $('#syncbtn');
+  if (btn) {
+    btn.style.display = syncReady() && canSyncHere() ? '' : 'none';
+    btn.textContent = {sync: '⏳', ok: '☁️✓', err: '⚠️', pending: '☁️…'}[state] || '☁️';
+    btn.title = msg || 'Sincronizza con Google Drive';
+  }
+  const box = $('#sync-status'); if (box) box.innerHTML = syncStatusText();
+}
+function syncStatusText() {
+  if (syncState === 'err') return `<span style="color:#c92a2a">⚠️ ${esc(syncError)}</span>`;
+  if (syncState === 'sync') return 'Sincronizzazione in corso…';
+  if (syncState === 'pending') return 'Ci sono modifiche da sincronizzare.';
+  return syncCfg.last ? 'Ultima sincronizzazione: ' + new Date(syncCfg.last).toLocaleString('it-IT') : 'Non ancora sincronizzato.';
+}
+/* non cambio i dati mentre stai scrivendo o hai una finestra aperta */
+const uiBusy = () => dlg().open || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || !!($('#note-text') && $('#note-text').value.trim());
+function applyData(d) {
+  const empty = {fellows: [], weeks: {}, major: [], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando'};
+  SYNC_KEYS.forEach(k => S[k] = clone(d[k]) ?? empty[k]);
+  applyingSync = true; save(); applyingSync = false;
+  if (!S.weeks[selWeek]) selWeek = currentWeekKey();
+}
+function scheduleSync(delay = 5000) { clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), delay); }
+async function syncNow(interactive) {
+  if (!syncReady() || !canSyncHere()) return;
+  if (syncing) { scheduleSync(); return; }
+  if (!interactive && !tokenValid()) return;
+  syncing = true; setSyncState('sync');
+  let changed = false;
+  try {
+    await getToken();
+    let done = false;
+    for (let attempt = 0; attempt < 3 && !done; attempt++) {
+      const file = await findSyncFile();
+      const remote = file ? await unseal(await (await gdrive(`${API}/${file.id}?alt=media`)).text(), syncCfg.pass) : null;
+      if (!interactive && uiBusy()) { setSyncState('pending'); scheduleSync(10000); return; }
+      const local = pickData(), base = readStore('localStorage', SYNC_BASE);
+      const merged = !remote ? local : base ? merge3(base, local, remote) : isEmptyData(local) ? remote : merge3(undefined, remote, local);
+      if (remote && Object.keys(remote.weeks || {}).length && !Object.keys(merged.weeks || {}).length) {
+        if (!interactive) throw new Error('Stai per cancellare tutte le settimane anche dal Drive: premi Sincronizza per confermare.');
+        if (!confirm('Su questo dispositivo non ci sono più settimane. Cancellarle anche dal Drive e dagli altri dispositivi?')) throw new Error('Sincronizzazione annullata.');
+      }
+      if (!same(merged, local)) { applyData(merged); changed = true; }
+      if (!remote || !same(merged, remote)) {
+        const content = await seal(merged, syncCfg.pass);
+        if (file) { const now = await findSyncFile(); if (now && now.version !== file.version) continue; }  // cambiato nel frattempo: rifaccio l'unione
+        await writeSyncFile(file, content);
+      }
+      writeStore('localStorage', SYNC_BASE, merged);
+      syncCfg.last = new Date().toISOString(); writeStore('localStorage', SYNC_CFG, syncCfg); done = true;
+    }
+    if (!done) throw new Error('Il Drive continua a cambiare: riprova tra poco.');
+    const dirty = !same(pickData(), readStore('localStorage', SYNC_BASE));   // modifiche fatte durante il caricamento
+    setSyncState(dirty ? 'pending' : 'ok'); if (dirty) scheduleSync();
+    if (interactive) toast('Sincronizzato ✓');
+  } catch (e) {
+    setSyncState('err', e.message); if (interactive) toast(e.message);
+  } finally {
+    syncing = false;
+    if (changed || interactive) { if (!uiBusy()) render(); }
+  }
+}
+function syncCard() {
+  if (canSyncHere()) loadGIS().catch(() => {});   // pronto prima del clic, così il browser non blocca la finestra di accesso
+  return `<h2>☁️ Sincronizzazione con Google Drive</h2>
+  <div class="card" style="max-width:720px">
+    ${canSyncHere() ? '' : '<div class="warn">La sincronizzazione funziona solo nella versione web dell\'app (indirizzo https), non aprendo il file dal computer. Vedi la guida GUIDA-TELEFONO.md.</div>'}
+    <div class="field"><label>ID client Google</label><input id="sync-id" autocomplete="off" value="${esc(syncCfg.clientId)}" placeholder="123…apps.googleusercontent.com"></div>
+    <div class="field"><label>Frase segreta (uguale su tutti i dispositivi, almeno 10 caratteri)</label><input type="password" id="sync-pass" autocomplete="off" value="${esc(syncCfg.pass)}"></div>
+    <p class="muted" style="font-size:13px">I dati (compresi codici paziente e follow-up) vengono <b>cifrati su questo dispositivo</b> prima di essere caricati: sul Drive non sono leggibili senza la frase segreta. Se la dimentichi, la copia sul Drive non si può recuperare. La frase resta salvata solo nel browser di ogni dispositivo.</p>
+    <div class="row"><button class="btn primary" data-act="syncsave">Salva e sincronizza</button><button class="btn" data-act="syncoff">Scollega questo dispositivo</button></div>
+    <p id="sync-status" class="muted" style="margin-bottom:0">${syncStatusText()}</p>
+  </div>`;
+}
+function saveSyncSettings() {
+  const clientId = $('#sync-id').value.trim(), pass = $('#sync-pass').value;
+  if (!clientId || pass.length < 10) { toast('Inserisci l\'ID client e una frase di almeno 10 caratteri'); return; }
+  if (!canSyncHere()) { toast('Apri la versione web (https) per sincronizzare'); return; }
+  if (clientId !== syncCfg.clientId) { syncToken = null; writeStore('sessionStorage', SYNC_TOKEN, null); writeStore('localStorage', SYNC_BASE, null); }
+  syncCfg = {...syncCfg, clientId, pass}; writeStore('localStorage', SYNC_CFG, syncCfg);
+  document.activeElement && document.activeElement.blur();
+  syncNow(true);
+}
+function syncOff() {
+  if (!confirm('Scollegare questo dispositivo? I dati restano qui e sul Drive, ma non si aggiornano più.')) return;
+  syncCfg = {clientId: syncCfg.clientId, pass: '', last: ''}; syncToken = null; clearTimeout(syncTimer);
+  writeStore('localStorage', SYNC_CFG, syncCfg); writeStore('localStorage', SYNC_BASE, null); writeStore('sessionStorage', SYNC_TOKEN, null);
+  setSyncState(''); render();
+}
+function startSync() {
+  window.onDataSaved = () => { if (!applyingSync && syncReady() && canSyncHere()) { setSyncState('pending'); scheduleSync(); } };
+  setSyncState('');
+  if (isPhone() && Object.keys(S.weeks).length) tab = 'sale';   // sul telefono si apre subito sulle sale
+  if (canSyncHere() && syncReady()) { loadGIS().catch(() => {}); if (tokenValid()) syncNow(false); }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(false); });
+  setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 60000);
+  phoneMQ.addEventListener('change', () => render());
+  if ('serviceWorker' in navigator && canSyncHere()) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ============================================================
+   Eventi
+   ============================================================ */
+document.addEventListener('click', ev => {
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (el.tagName === 'A') ev.preventDefault();
+  switch (a) {
+    case 'tab': tab = el.dataset.t; render(); break;
+    case 'upload': openUpload(); break;
+    case 'close': closeDlg(); break;
+    case 'gosettings': closeDlg(); tab = 'settings'; render(); break;
+    case 'fellow': openFellow(el.dataset.f); break;
+    case 'procdet': openProcDetail(el.dataset.k, el.dataset.f, el.dataset.r); break;
+    case 'editcase': openCase(el.dataset.wk, el.dataset.id); break;
+    case 'gosale': tab = 'sale'; selWeek = el.dataset.wk; saleFellow = 'all'; render(); window.scrollTo(0, 0); break;
+    case 'editnote': openNote(el.dataset.id); break;
+    case 'savenote': {
+      const n = (S.notes || []).find(x => x.id === el.dataset.id), t = $('#nt-text').value.trim();
+      if (!n) break; if (!t) { toast('La nota è vuota'); break; }
+      n.text = t; n.date = $('#nt-date').value || n.date; save(); closeDlg(); render(); toast('Nota salvata'); break;
+    }
+    case 'delorphan': if (confirm('Eliminare questo commento?')) {
+      if (el.dataset.store === 'done') { const r = S.done[el.dataset.key]; if (r) { r.comment = ''; if (isEmptyRec(r)) delete S.done[el.dataset.key]; } } else delete (S.cc || {})[el.dataset.key];
+      save(); render();
+    } break;
+    case 'syncnow': if (syncReady()) syncNow(true); break;
+    case 'syncsave': saveSyncSettings(); break;
+    case 'syncoff': syncOff(); break;
+    case 'rate': {
+      const k = el.dataset.key, r = S.done[k]; if (!r) break;
+      const v = +el.dataset.v; if (r.rating === v) delete r.rating; else r.rating = v; save();
+      if (tab === 'mine' && !dlg().open) render();
+      else document.querySelectorAll('.stars').forEach(s => { if (s.dataset.key === k) s.outerHTML = starsHTML(k); });
+      break;
+    }
+    case 'fuopen': openFu(el.dataset.key); break;
+    case 'fusave': saveFu(el.dataset.key); break;
+    case 'fu-addt': { const p = $('#fu-pirads').value; $('#fu-targets').insertAdjacentHTML('beforeend', targetRow({pirads: /^[1-5]$/.test(p) && !dlg().querySelector('.fu-t') ? p : ''})); countTargets(); break; }
+    case 'fu-delt': el.closest('.fu-t').remove(); countTargets(); break;
+    case 'fusnooze': { const r = S.done[el.dataset.key]; if (r) { const d = new Date(todayISO() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 14); r.snooze = d.toISOString().slice(0, 10); save(); render(); toast('Te lo richiedo il ' + fmtDMY(d)); } break; }
+    case 'fudel': if (confirm('Cancellare i dati di questo follow-up?')) { const r = S.done[el.dataset.key]; if (r) { delete r.fu; if (isEmptyRec(r)) delete S.done[el.dataset.key]; save(); closeDlg(); render(); } } break;
+    case 'donebtn': { const e = S.weeks[el.dataset.wk].entries.find(x => x.id === el.dataset.id); if (e) toggleDone(el.dataset.wk, e.id, !isDone(el.dataset.wk, e)); break; }
+    case 'comment': openComment(el.dataset.wk, el.dataset.id); break;
+    case 'savecomment': { const e = S.weeks[el.dataset.wk].entries.find(x => x.id === el.dataset.id); if (e) { setComment(el.dataset.wk, e, $('#cm-text').value); save(); closeDlg(); render(); toast('Commento salvato'); } break; }
+    case 'addcase': openNewCase(el.dataset.wk, el.dataset.f, +el.dataset.d); break;
+    case 'savecase': saveCase(el.dataset.wk, el.dataset.id); break;
+    case 'delcase': delCase(el.dataset.wk, el.dataset.id); break;
+    case 'done': toggleDone(el.dataset.wk, el.dataset.id, el.checked); break;
+    case 'undone': { const r = S.done[el.dataset.key]; if (r) { r.done = false; save(); render(); } break; }
+    case 'addnote': { const t = $('#note-text').value.trim(); if (!t) break; (S.notes ||= []).push({id: uid(), date: todayISO(), text: t}); save(); render(); break; }
+    case 'delnote': if (confirm('Eliminare questo commento?')) { S.notes = S.notes.filter(n => n.id !== el.dataset.id); save(); render(); } break;
+    case 'adj': adjust(el.dataset.wk, el.dataset.f, +el.dataset.d); break;
+    case 'resetadj': { const w = S.weeks[el.dataset.wk]; delete (w.adj ||= {})[el.dataset.f]; save(); render(); break; }
+    case 'setn': {
+      const wk = el.dataset.wk, f = el.dataset.f;
+      const v = prompt(`Numero di interventi di ${f} nella settimana ${weekShort(wk)}\n(conteggio automatico: ${entryCount(wk, f)})`, weekCount(wk, f));
+      if (v !== null && v.trim() !== '' && !isNaN(+v) && +v >= 0) setCount(wk, f, Math.round(+v));
+      break;
+    }
+    case 'editweek': openEditWeek(el.dataset.wk); break;
+    case 'saveweek': {
+      const wk = el.dataset.wk, entries = readEditor($('#edroot'));
+      ensureFellows(entries); S.weeks[wk].entries = entries; S.weeks[wk].edited = true; save(); closeDlg(); render(); toast('Programma aggiornato'); break;
+    }
+    case 'delweek': if (confirm(`Eliminare la settimana ${weekLabel(el.dataset.wk)}? Non si può annullare.`)) { delete S.weeks[el.dataset.wk]; save(); selWeek = currentWeekKey(); render(); } break;
+    case 'ed-add': { const tb = el.closest('.dlg-b, section, #edroot').querySelector('tbody'); tb.insertAdjacentHTML('beforeend', editorRow(EMPTY)); break; }
+    case 'ed-del': el.closest('tr').remove(); break;
+    case 'saveupload': saveUpload(); break;
+    case 'savesettings': {
+      S.settings.apiKey = $('#set-key').value.trim(); S.settings.model = $('#set-model').value.trim() || 'claude-sonnet-5-5';
+      S.me = $('#set-me').value.trim() || 'Armando';
+      S.major = $('#set-major').value.split(',').map(s => s.trim()).filter(Boolean);
+      const fl = $('#set-fellows').value.split(',').map(s => s.trim()).filter(Boolean); if (fl.length) S.fellows = [...new Set(fl)];
+      save(); render(); toast('Impostazioni salvate'); break;
+    }
+    case 'export': {
+      const blob = new Blob([JSON.stringify({fellows: S.fellows, weeks: S.weeks, major: S.major, done: S.done, cc: S.cc, refs: S.refs, notes: S.notes, me: S.me}, null, 1)], {type: 'application/json'});
+      saveBlob(blob, 'imm-planning-backup-' + todayISO() + '.json', 'Backup JSON', {'application/json': ['.json']}); break;
+    }
+    case 'rename': renameFellow($('#ren-old').value, $('#ren-new').value.trim()); break;
+    case 'exportxlsx': exportXlsx().catch(e => toast('Errore: ' + e.message)); break;
+    case 'wipe': if (confirm('Cancellare TUTTE le settimane e i conteggi? Non si può annullare.')) { S.weeks = {}; S.done = {}; S.cc = {}; S.refs = {}; S.notes = []; save(); render(); } break;
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset && t.dataset.act === 'selweek') { selWeek = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'procweek') { procWeek = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'salefel') { saleFellow = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'statrange') { statRange = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'rateproc') { rateProc = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'diarytype') { diaryType = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'diaryfel') { diaryFellow = t.value; render(); }
+  else if (t.id === 'files') processFiles([...t.files]);
+  else if (t.classList && t.classList.contains('case-ref')) {
+    const wk = t.dataset.wk, e = S.weeks[wk] && S.weeks[wk].entries.find(x => x.id === t.dataset.id);
+    if (e) { setRef(wk, e, t.value); save(); document.querySelectorAll(`.case-ref[data-id="${e.id}"]`).forEach(i => i.value = t.value.trim()); toast('Codice paziente salvato'); }
+  }
+  else if (t.classList && t.classList.contains('fu-ref')) { const r = S.done[t.dataset.key]; if (r) { r.ref = t.value.trim(); save(); toast('Riferimento salvato'); } }
+  else if (t.classList && t.classList.contains('done-comment')) { const r = S.done[t.dataset.key]; if (r) { r.comment = t.value; save(); toast('Commento salvato'); } }
+  else if (t.id === 'imp') {
+    const f = t.files[0]; if (!f) return;
+    f.text().then(txt => { try { const j = JSON.parse(txt); if (!j.weeks) throw 0; if (confirm('Sostituire i dati attuali con il backup?')) { S.weeks = j.weeks; if (j.fellows) S.fellows = j.fellows; if (j.major) S.major = j.major; S.done = j.done || {}; S.cc = j.cc || {}; S.refs = j.refs || {}; S.notes = j.notes || []; if (j.me) S.me = j.me; save(); selWeek = currentWeekKey(); render(); toast('Backup importato'); } } catch (e) { toast('File non valido'); } });
+  } else if (t.classList.contains('r-start')) updateStartInfo(t);
+});
+document.addEventListener('input', ev => { if (ev.target.id === 'diary-q') { diaryQ = ev.target.value; const f = $('#diary-feed'); if (f) f.innerHTML = diaryFeed(); } });
+document.addEventListener('input', ev => { if (ev.target.id === 'pt-q') { ptQ = ev.target.value; const r = $('#pt-res'); if (r) r.innerHTML = ptResults(); } });
+document.addEventListener('toggle', ev => { if (ev.target.id === 'nd-det') notDoneOpen = ev.target.open; }, true);
+document.addEventListener('dragover', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', ev => { const d = ev.target.closest('#drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.remove('over'); processFiles([...ev.dataTransfer.files].filter(f => f.type.startsWith('image/') || isExcel(f))); } });
+
+startSync();
+render();
+</script>
+</body>
+</html>
