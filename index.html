@@ -1663,7 +1663,10 @@ const SYNC_KEYS = ['fellows', 'weeks', 'major', 'done', 'cc', 'refs', 'notes', '
 const GIS_URL = 'https://accounts.google.com/gsi/client';
 const readStore = (store, k) => { try { return JSON.parse(window[store].getItem(k)); } catch (e) { return null; } };
 const writeStore = (store, k, v) => { try { if (v === null) window[store].removeItem(k); else window[store].setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+/* identificativo pubblico dell'app presso Google (non è un segreto: i dati si leggono solo con il consenso dell'utente e la frase segreta) */
+const DEFAULT_CLIENT_ID = '947727256935-mqpr87i91tm4soatd0b6co5skiaqella.apps.googleusercontent.com';
 let syncCfg = readStore('localStorage', SYNC_CFG) || {clientId: '', pass: '', last: ''};
+syncCfg.clientId ||= DEFAULT_CLIENT_ID;
 let syncToken = readStore('sessionStorage', SYNC_TOKEN);
 let syncTimer = null, syncing = false, applyingSync = false, syncState = '', syncError = '';
 const syncReady = () => !!(syncCfg.clientId && syncCfg.pass);
