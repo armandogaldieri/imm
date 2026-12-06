@@ -201,6 +201,13 @@
   .salesel select{min-width:0}
   .salesel select:first-child{flex:0 1 340px;text-overflow:ellipsis}
   .salesel select:last-child{flex:0 0 auto}
+  .fltbar{margin:-2px 0 12px}
+  .fltbar select,.row>select[data-act=flt]{max-width:100%}
+  .n0{font-weight:700;font-size:16px}
+  .rangebar{gap:8px 10px;margin:0 0 12px}
+  .rangebar label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+  .pchip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+  .pchip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -291,6 +298,36 @@ const adjOf = (wk, f) => (S.weeks[wk].adj && S.weeks[wk].adj[f]) || 0;
 const weekCount = (wk, f) => Math.max(0, entryCount(wk, f) + adjOf(wk, f));
 function cumulative(f) { let c = 0; const out = {}; for (const wk of weeksSorted()) { c += weekCount(wk, f); out[wk] = c; } return out; }
 const total = f => { const w = weeksSorted(); return w.length ? cumulative(f)[w[w.length - 1]] : 0; };
+
+/* ---------- filtri per intervento e tutor (sigla dell'operatore) ---------- */
+const FLT = {home: {proc: '', op: ''}, stat: {proc: '', op: '', from: '', to: ''}, procs: {proc: '', op: '', from: '', to: ''}};
+const fActive = fl => !!(fl.proc || fl.op);
+const isoD = d => d.toISOString().slice(0, 10);
+const dateOk = (wk, day, fl) => { if (!fl.from && !fl.to) return true; const d = isoD(dayDate(wk, day)); return !(fl.from && d < fl.from) && !(fl.to && d > fl.to); };
+const weekInRange = (wk, fl) => (!fl.from || isoD(dayDate(wk, 6)) >= fl.from) && (!fl.to || isoD(dayDate(wk, 0)) <= fl.to);
+const entryOk = (e, fl, wk) => (!fl.proc || norm(e.procedure) === fl.proc) && (!fl.op || e.operator === fl.op) && (wk === undefined || dateOk(wk, e.day, fl));
+const snapOk = (s, fl) => (!fl.proc || norm(s.procedure) === fl.proc) && (!fl.op || s.operator === fl.op) && dateOk(s.wk, s.day, fl);
+const weekCountF = (wk, f, fl) => fActive(fl) ? S.weeks[wk].entries.filter(e => e.fellows.includes(f) && entryOk(e, fl)).length : weekCount(wk, f);
+function cumulativeF(f, fl) { let c = 0; const out = {}; for (const wk of weeksSorted()) { c += weekCountF(wk, f, fl); out[wk] = c; } return out; }
+const totalF = (f, fl) => { const w = weeksSorted(); return w.length ? cumulativeF(f, fl)[w[w.length - 1]] : 0; };
+function rangeBar(scope, extra = '') {
+  const fl = FLT[scope], td = todayISO(), T = new Date(td + 'T00:00:00Z');
+  const add = (d, n) => { const x = new Date(d.getTime()); x.setUTCDate(x.getUTCDate() + n); return x; };
+  const dow = (T.getUTCDay() + 6) % 7, y = T.getUTCFullYear(), m = T.getUTCMonth();
+  const presets = [['Tutto', '', ''], ['Questa settimana', isoD(add(T, -dow)), isoD(add(T, 6 - dow))], ['Ultimi 30 giorni', isoD(add(T, -29)), td],
+    ['Questo mese', isoD(new Date(Date.UTC(y, m, 1))), isoD(new Date(Date.UTC(y, m + 1, 0)))]];
+  const inp = k => `<input type="date" data-act="rng" data-scope="${scope}" data-k="${k}" value="${esc(fl[k] || '')}">`;
+  return `<div class="row rangebar"><label>Dal ${inp('from')}</label><label>al ${inp('to')}</label>${presets.map(([l, a, b]) => `<button class="pchip ${(fl.from || '') === a && (fl.to || '') === b ? 'on' : ''}" data-act="rngpreset" data-scope="${scope}" data-from="${a}" data-to="${b}">${l}</button>`).join('')}${extra}</div>`;
+}
+function filterBar(scope, withProc = true, wrap = true) {
+  const fl = FLT[scope], all = Object.values(S.weeks).flatMap(w => w.entries);
+  const procs = new Map(); all.forEach(e => procs.set(norm(e.procedure), e.procedure));
+  const plist = [...procs.entries()].sort((a, b) => a[1].localeCompare(b[1])), ops = [...new Set(all.map(e => e.operator).filter(Boolean))].sort();
+  if (fl.proc && !procs.has(fl.proc)) fl.proc = '';
+  if (fl.op && !ops.includes(fl.op)) fl.op = '';
+  const html = `${withProc ? `<select data-act="flt" data-scope="${scope}" data-k="proc" aria-label="Intervento"><option value="">Intervento: tutti</option>${plist.map(([k, n]) => `<option value="${esc(k)}" ${k === fl.proc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<select data-act="flt" data-scope="${scope}" data-k="op" aria-label="Tutor"><option value="">Tutor: tutti</option>${ops.map(s => `<option value="${esc(s)}" ${s === fl.op ? 'selected' : ''}>Tutor: ${esc(s)}</option>`).join('')}</select>${fActive(fl) ? `<button class="btn sm" data-act="fltreset" data-scope="${scope}">✕ Azzera filtri</button>` : ''}`;
+  return wrap ? `<div class="row fltbar">${html}</div>` : html;
+}
 const colorOf = f => COLORS[S.fellows.indexOf(f) % COLORS.length] || '#888';
 const salaClass = s => ({'5':'s5','7':'s7','8':'s8'}[String(s)] || '');
 
@@ -350,19 +387,20 @@ const closeDlg = () => { dlgRefresh = null; if (dlg().open) dlg().close(); };
 function viewHome() {
   const ws = weeksSorted();
   if (!ws.length) return `<div class="card">Nessuna settimana caricata. Premi <b>📷 Carica foto</b> per iniziare.</div>`;
-  const last = ws[ws.length - 1];
+  const last = ws[ws.length - 1], fl = FLT.home;
   const fellows = S.fellows;
   const cards = fellows.map(f => `
     <div class="card fcard" style="--c:${colorOf(f)}" data-act="fellow" data-f="${esc(f)}">
       <div class="name">${esc(f)}</div>
-      <div class="tot">${total(f)}</div>
-      <div class="sub">interventi totali · +${weekCount(last, f)} sett. ${weekShort(last)}</div>
+      <div class="tot">${totalF(f, fl)}</div>
+      <div class="sub">interventi totali · +${weekCountF(last, f, fl)} sett. ${weekShort(last)}</div>
     </div>`).join('');
   const head = ws.map(wk => `<th class="c">${weekShort(wk)}<div style="font-weight:400;text-transform:none;letter-spacing:0">${dayDate(wk,0).getUTCFullYear()}</div></th>`).join('');
   const rows = fellows.map(f => {
-    const cum = cumulative(f);
+    const cum = cumulativeF(f, fl);
     const cells = ws.map(wk => {
-      const a = adjOf(wk, f), n = weekCount(wk, f);
+      const a = fActive(fl) ? 0 : adjOf(wk, f), n = weekCountF(wk, f, fl);
+      if (fActive(fl)) return `<td class="c"><div class="n0">${n}</div><div class="cum">tot. ${cum[wk]}</div></td>`;
       return `<td class="c ${a ? 'adj' : ''}">
         <div class="stepper"><button data-act="adj" data-wk="${wk}" data-f="${esc(f)}" data-d="-1" title="−1">−</button>
         <span class="n" data-act="setn" data-wk="${wk}" data-f="${esc(f)}" title="Clicca per scrivere il numero">${n}</span>
@@ -372,10 +410,10 @@ function viewHome() {
     return `<tr><td><b style="color:${colorOf(f)}">●</b> <a href="#" data-act="fellow" data-f="${esc(f)}" style="color:inherit;font-weight:600">${esc(f)}</a></td>${cells}</tr>`;
   }).join('');
   return `
-    <h2>Interventi per fellow (cumulati)</h2>
+    <h2>Interventi per fellow (cumulati)</h2>${filterBar('home')}
     <div class="cards">${cards}</div>
     <h2>Settimana per settimana</h2>
-    <p class="muted" style="margin:-4px 0 10px">Il numero grande è quello della settimana, sotto c'è il cumulato. Usa <b>−</b>/<b>+</b> o clicca il numero per correggerlo a mano; il tag arancione indica una correzione (clic sul tag per tornare al valore automatico).</p>
+    ${fActive(fl) ? '<div class="warn">Filtri attivi: contano solo gli interventi che corrispondono. Per correggere a mano i numeri (− / +) togli i filtri.</div>' : ''}<p class="muted" style="margin:-4px 0 10px">Il numero grande è quello della settimana, sotto c'è il cumulato. Usa <b>−</b>/<b>+</b> o clicca il numero per correggerlo a mano; il tag arancione indica una correzione (clic sul tag per tornare al valore automatico).</p>
     <div class="tbl-wrap"><table><thead><tr><th>Fellow</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <h2>Andamento cumulato</h2>
     <div class="card" id="chartbox"></div>`;
@@ -385,7 +423,7 @@ function drawChart() {
   const ws = weeksSorted();
   if (ws.length < 2) { box.innerHTML = `<span class="muted">Il grafico appare quando hai almeno 2 settimane caricate.</span>`; return; }
   const W = 900, H = 260, L = 40, R = 20, T = 14, B = 34;
-  const series = S.fellows.map(f => ({f, c: cumulative(f)}));
+  const series = S.fellows.map(f => ({f, c: cumulativeF(f, FLT.home)}));
   const max = Math.max(1, ...series.flatMap(s => ws.map(w => s.c[w])));
   const x = i => L + (W - L - R) * (ws.length === 1 ? .5 : i / (ws.length - 1));
   const y = v => T + (H - T - B) * (1 - v / max);
@@ -424,8 +462,8 @@ const ROLE_NAME = {C: 'Console', A: 'Assistenza'};
 const roleOf = (e, f) => e.fellows.indexOf(f) === 0 ? 'C' : 'A';
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 function procItems() {
-  const wks = procWeek === 'all' ? weeksSorted() : [procWeek].filter(w => S.weeks[w]);
-  return wks.flatMap(wk => S.weeks[wk].entries.map(e => ({wk, e})));
+  const wks = weeksSorted();
+  return wks.flatMap(wk => S.weeks[wk].entries.filter(e => entryOk(e, FLT.procs, wk)).map(e => ({wk, e})));
 }
 const isHolep = e => norm(e.procedure) === 'holep';
 const roleLabel = (e, f) => isHolep(e) ? '—' : ROLE_NAME[roleOf(e, f)];
@@ -470,10 +508,10 @@ function viewProc() {
     ['HoLEP', [map['holep']]],
     ['Interventi maggiori', majorKeys.filter(k => k !== 'holep').map(k => map[k])],
     ['Altri interventi', Object.values(map).filter(m => m.k !== 'holep' && !majorKeys.includes(m.k)).sort((a, b) => b.tot - a.tot || a.name.localeCompare(b.name))]
-  ].filter(g => g[1].length);
+  ].map(g => [g[0], FLT.procs.op ? g[1].filter(m => m.tot > 0) : g[1]]).filter(g => g[1].length);
   // fatti da me, per intervento
   const dn = {};
-  doneRecs().forEach(r => { if (procWeek !== 'all' && r.snap.wk !== procWeek) return; const o = dn[norm(r.snap.procedure)] ||= {C: 0, A: 0}; o[snapRole(r)]++; });
+  doneRecs().forEach(r => { if (!snapOk(r.snap, FLT.procs)) return; const o = dn[norm(r.snap.procedure)] ||= {C: 0, A: 0}; o[snapRole(r)]++; });
 
   const btn = (m, f, r, n) => n ? `<button class="numbtn" data-act="procdet" data-k="${esc(m.k)}" data-f="${esc(f)}" data-r="${r}" title="Vedi dettaglio">${n}</button>` : `<span class="muted">0</span>`;
   const cell = (m, f) => {
@@ -493,8 +531,7 @@ function viewProc() {
   const body = groups.map(([title, list]) => `<tr class="grp"><td colspan="${S.fellows.length + 2}">${title}</td></tr>` +
     list.map(m => `<tr><td><b>${esc(m.name)}</b></td>${S.fellows.map(f => cell(m, f)).join('')}${cell(m, '')}</tr>`).join('')).join('');
   const sums = S.fellows.map(f => `<td class="c"><b>${procItems().filter(({e}) => e.fellows.includes(f)).length}</b></td>`).join('');
-  const sel = `<select data-act="procweek"><option value="all" ${procWeek === 'all' ? 'selected' : ''}>Tutte le settimane (cumulato)</option>${weeksSorted().reverse().map(wk => `<option value="${wk}" ${wk === procWeek ? 'selected' : ''}>${weekLabel(wk)}</option>`).join('')}</select>`;
-  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Interventi per fellow</h2>${sel}</div>
+  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Interventi per fellow</h2></div>${rangeBar('procs', filterBar('procs', false, false))}
     <p class="muted" style="margin:0 0 10px"><b>C</b> = Console (primo nome) · <b>A</b> = Assistenza (secondo/terzo nome). Clicca un numero per vedere giorno, sala, operatore e con chi. Nella colonna <b>${esc(me())}</b> puoi spuntare gli interventi che hai fatto davvero (compaiono come <span style="color:var(--ok)">✓</span> sotto il numero). Le correzioni manuali dei totali non contano qui.</p>
     <div class="tbl-wrap"><table class="ptab"><thead><tr><th>Intervento</th>${head}<th class="c">Totale</th></tr></thead><tbody>${body}
     <tr class="sumrow"><td><b>Totale interventi</b></td>${sums}<td class="c muted">—</td></tr></tbody></table></div>`;
@@ -609,10 +646,10 @@ const dlt = n => { const r = rnd1(n); return `<span class="dl ${r > 0 ? 'pos' : 
 let statRange = 'all', notDoneOpen = false;
 
 function viewMine() {
-  const f = me(), all = weeksSorted();
+  const f = me(), all = weeksSorted(), fl = FLT.stat;
   if (!all.length) return `<h2>📈 Le mie statistiche</h2><div class="card">Nessuna settimana caricata.</div>`;
-  if (statRange !== 'all' && !S.weeks[statRange]) statRange = 'all';
-  const wks = statRange === 'all' ? all : [statRange];
+  const wks = all.filter(wk => weekInRange(wk, fl));
+  if (!wks.length) return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">📈 Le mie statistiche — ${esc(f)}</h2></div>${rangeBar('stat', filterBar('stat', true, false))}<div class="card muted">Nessuna settimana nel periodo scelto.</div>`;
   const T = new Date(todayISO() + 'T00:00:00Z').getTime();
   const mk = (S.major || []).map(norm).filter(k => k !== 'holep');
   const catOf = p => { const k = norm(p); return k === 'holep' ? 'H' : mk.includes(k) ? 'M' : 'O'; };
@@ -620,7 +657,7 @@ function viewMine() {
   /* ===== 1. i miei interventi: fatti / non fatti ===== */
   const mine = [];
   wks.forEach(wk => S.weeks[wk].entries.forEach(e => {
-    if (!e.fellows.includes(f)) return;
+    if (!e.fellows.includes(f) || !entryOk(e, fl, wk)) return;
     const done = isDone(wk, e);
     mine.push({wk, e, done, due: done || dayDate(wk, e.day).getTime() <= T, role: roleOf(e, f), cat: catOf(e.procedure)});
   }));
@@ -631,7 +668,7 @@ function viewMine() {
   const tot = stat(mine), sH = stat(mine.filter(x => x.cat === 'H')), sM = stat(mine.filter(x => x.cat === 'M')),
     sMC = stat(mine.filter(x => x.cat === 'M' && x.role === 'C')), sMA = stat(mine.filter(x => x.cat === 'M' && x.role === 'A')), sO = stat(mine.filter(x => x.cat === 'O'));
   const matched = new Set(mine.filter(x => x.done).map(x => entryKey(x.wk, x.e)));
-  const orphan = doneRecs().filter(r => (statRange === 'all' || r.snap.wk === statRange) && !matched.has(r.key)).length;
+  const orphan = doneRecs().filter(r => snapOk(r.snap, fl) && !matched.has(r.key)).length;
 
   const card = (label, big, sub, color) => `<div class="card"><div class="muted">${label}</div><div style="font-size:34px;font-weight:700;line-height:1.15;${color ? 'color:' + color : ''}">${big}</div><div class="sub muted" style="font-size:13px">${sub}</div></div>`;
   const of = (a, b) => `${a}<span style="font-size:16px;font-weight:500;color:var(--muted)"> su ${b}</span>`;
@@ -672,6 +709,7 @@ function viewMine() {
   const gp = name => PR[norm(name)] ||= {name, k: norm(name), tot: 0, n: {}, C: {}, A: {}};
   gp('HoLEP'); (S.major || []).forEach(gp);
   wks.forEach(wk => S.weeks[wk].entries.forEach(e => {
+    if (!entryOk(e, fl, wk)) return;
     const c = catOf(e.procedure), p = gp(e.procedure); p.tot++;
     e.fellows.forEach((x, i) => {
       const m = FM[x]; if (!m) return;
@@ -691,14 +729,14 @@ function viewMine() {
     <tr class="sumrow"><td><b>Tu − media degli altri</b></td>${cols.map(([k]) => `<td class="c">${dlt(val(FM[f], k) - avgv(k))}</td>`).join('')}</tr></tbody></table></div>`;
   const hbar = hbarSvg(order.map(x => ({label: x, me: x === f, values: [FM[x].H, FM[x].MC, FM[x].MA, FM[x].O]})),
     [{name: 'HoLEP', color: '#e8590c'}, {name: 'Maggiori · console', color: '#d6336c'}, {name: 'Maggiori · assistenza', color: '#e99ab9'}, {name: 'Altri interventi', color: '#9aa3b5'}]);
-  const cntW = (wk, x) => S.weeks[wk].entries.filter(e => e.fellows.includes(x)).length;
+  const cntW = (wk, x) => S.weeks[wk].entries.filter(e => e.fellows.includes(x) && entryOk(e, fl, wk)).length;
   const vsAvg = barSvg(wks.map(weekShort), [
     {name: 'Tu', color: '#2457d6', values: wks.map(wk => cntW(wk, f))},
     {name: 'Media degli altri fellow', color: '#c3c9d6', values: wks.map(wk => others.length ? rnd1(others.reduce((a, x) => a + cntW(wk, x), 0) / others.length) : 0)}]);
 
   /* ===== 3. differenze per intervento ===== */
   const ord = p => p.k === 'holep' ? 0 : mk.includes(p.k) ? 1 : 2;
-  const plist = Object.values(PR).filter(p => p.tot > 0 || ord(p) < 2).sort((a, b) => ord(a) - ord(b) || b.tot - a.tot || a.name.localeCompare(b.name));
+  const plist = Object.values(PR).filter(p => fActive(fl) ? p.tot > 0 : (p.tot > 0 || ord(p) < 2)).sort((a, b) => ord(a) - ord(b) || b.tot - a.tot || a.name.localeCompare(b.name));
   const doneBy = {}; mine.filter(x => x.done).forEach(x => { const k = norm(x.e.procedure); doneBy[k] = (doneBy[k] || 0) + 1; });
   const pcell = (p, x) => {
     const n = p.n[x] || 0, split = ord(p) === 1;
@@ -711,8 +749,8 @@ function viewMine() {
   const procTable = `<div class="tbl-wrap"><table><thead><tr><th>Intervento</th>${order.map(x => `<th class="c ${x === f ? 'me-c' : ''}"><b style="color:${colorOf(x)}">●</b> ${esc(x)}${x === f ? ' (tu)' : ''}</th>`).join('')}<th class="c">Media altri</th><th class="c">Tu − media</th></tr></thead><tbody>${procRows}</tbody></table></div>`;
 
   /* ===== 4. andamento cumulato ===== */
-  const recs = doneRecs();
-  const lineW = [...new Set([...all, ...recs.map(r => r.snap.wk)])].sort();
+  const recs = doneRecs().filter(r => snapOk(r.snap, fl));
+  const lineW = [...new Set([...wks, ...recs.map(r => r.snap.wk)])].sort();
   const cumul = arr => { let c = 0; return arr.map(v => c += v); };
   const isH = r => norm(r.snap.procedure) === 'holep', isM = r => mk.includes(norm(r.snap.procedure));
   const doneW = (wk, fn = () => true) => recs.filter(r => r.snap.wk === wk && fn(r)).length;
@@ -731,8 +769,7 @@ function viewMine() {
     <td><input class="done-comment" data-key="${esc(r.key)}" value="${esc(r.comment || '')}" placeholder="Commento…" style="width:100%;min-width:180px"></td>
     <td><button class="icon" data-act="undone" data-key="${esc(r.key)}" title="Togli la spunta">✕</button></td></tr>`).join('');
 
-  const rsel = `<select data-act="statrange"><option value="all">Tutte le settimane</option>${all.slice().reverse().map(wk => `<option value="${wk}" ${wk === statRange ? 'selected' : ''}>${weekLabel(wk)}${isCurrentWeek(wk) ? ' (corrente)' : ''}</option>`).join('')}</select>`;
-  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">📈 Le mie statistiche — ${esc(f)}</h2>${rsel}</div>
+  return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">📈 Le mie statistiche — ${esc(f)}</h2></div>${rangeBar('stat', filterBar('stat', true, false))}
 
     <h2>Fatti e non fatti</h2>
     <p class="muted" style="margin:-4px 0 10px">Si basa sulle tue spunte "Fatto" (dalla scheda Interventi o da Sale della settimana). La percentuale è calcolata sugli interventi <b>già avvenuti</b> (data di oggi o precedente); quelli dei giorni a venire sono "ancora da svolgere" e non contano come non fatti.</p>
@@ -744,7 +781,7 @@ function viewMine() {
     <div class="card" style="margin-top:12px">${stackBarSvg(wks.map(weekShort), stackS)}</div>
     ${ndBlock}
 
-    ${ratingSection(wks)}
+    ${ratingSection(wks, fl)}
 
     <h2>Confronto con gli altri fellow</h2>
     <p class="muted" style="margin:-4px 0 10px">Per gli altri fellow non esistono le spunte, quindi il confronto è sugli interventi <b>pianificati nel programma</b> nel periodo scelto. Sei <b>${rank}°</b> su ${S.fellows.length} per numero di interventi. Ogni riga multi-fellow conta 1 per ciascuno.</p>
@@ -1000,9 +1037,9 @@ function ratingSvg(labels, series) {
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>${legend(series)}`;
 }
 let rateProc = 'all';
-function ratingSection(wks) {
+function ratingSection(wks, fl = {proc: '', op: ''}) {
   const mk = (S.major || []).map(norm).filter(k => k !== 'holep');
-  const done = doneRecs().filter(r => wks.includes(r.snap.wk));
+  const done = doneRecs().filter(r => wks.includes(r.snap.wk) && snapOk(r.snap, fl));
   const rated = done.filter(r => r.rating).sort((a, b) => dayDate(a.snap.wk, a.snap.day) - dayDate(b.snap.wk, b.snap.day) || (a.snap.period === b.snap.period ? 0 : a.snap.period === 'AM' ? -1 : 1) || (a.ts || 0) - (b.ts || 0));
   const title = '<h2>⭐ Le mie autovalutazioni</h2>';
   if (!rated.length) return `${title}<div class="card muted">Nessuna valutazione ancora. Spunta un intervento come <b>Fatto</b> e dagli da 1 a 10 stelle (in Sale della settimana, in Interventi o nell'elenco qui sotto).</div>`;
@@ -1034,7 +1071,7 @@ function ratingSection(wks) {
     return `<tr><td><b>${esc(p.name)}</b></td><td class="c">${v.length}</td><td class="c"><b>${show(mean(p.l))}</b></td><td class="c">${v[0]}</td><td class="c">${v[v.length - 1]}</td><td class="c">${Math.min(...v)} – ${Math.max(...v)}</td><td class="c">${t === null ? '<span class="muted">—</span>' : dlt(t)}</td></tr>`;
   }).join('');
   const psel = `<select data-act="rateproc"><option value="all">Tutti gli interventi</option>${Object.values(P).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.k)}" ${p.k === rateProc ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
-  return `<div class="row" style="margin-top:26px"><h2 style="margin:0">⭐ Le mie autovalutazioni</h2>${psel}</div>
+  return `<div class="row" style="margin-top:26px"><h2 style="margin:0">⭐ Le mie autovalutazioni</h2>${fl.proc ? '' : psel}</div>
     <div style="margin-top:10px">${cards}</div>
     <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Evoluzione intervento dopo intervento</div>${perOp}</div>
     <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Voto medio per settimana</div>${ratingSvg(wks.map(weekShort), weekS)}</div>
@@ -1956,6 +1993,8 @@ document.addEventListener('click', ev => {
   switch (a) {
     case 'tab': tab = el.dataset.t; if (tab === 'sale' && isPhone()) goToday(); render(); break;
     case 'day': showDay(+el.dataset.d); break;
+    case 'fltreset': FLT[el.dataset.scope].proc = ''; FLT[el.dataset.scope].op = ''; render(); break;
+    case 'rngpreset': { const fl = FLT[el.dataset.scope]; fl.from = el.dataset.from; fl.to = el.dataset.to; render(); break; }
     case 'upload': openUpload(); break;
     case 'close': closeDlg(); break;
     case 'gosettings': closeDlg(); tab = 'settings'; render(); break;
@@ -2034,7 +2073,9 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.dataset && t.dataset.act === 'selweek') { selWeek = t.value; selDay = defaultDay(selWeek); render(); }
+if (t.dataset && t.dataset.act === 'flt') { FLT[t.dataset.scope][t.dataset.k] = t.value; render(); }
+  else if (t.dataset && t.dataset.act === 'rng') { const fl = FLT[t.dataset.scope]; fl[t.dataset.k] = t.value; if (fl.from && fl.to && fl.from > fl.to) [fl.from, fl.to] = [fl.to, fl.from]; render(); }
+  else if (t.dataset && t.dataset.act === 'selweek') { selWeek = t.value; selDay = defaultDay(selWeek); render(); }
   else if (t.dataset && t.dataset.act === 'procweek') { procWeek = t.value; render(); }
   else if (t.dataset && t.dataset.act === 'salefel') { saleFellow = t.value; render(); }
   else if (t.dataset && t.dataset.act === 'statrange') { statRange = t.value; render(); }
