@@ -300,14 +300,16 @@ function cumulative(f) { let c = 0; const out = {}; for (const wk of weeksSorted
 const total = f => { const w = weeksSorted(); return w.length ? cumulative(f)[w[w.length - 1]] : 0; };
 
 /* ---------- filtri per intervento e tutor (sigla dell'operatore) ---------- */
-const FLT = {home: {proc: '', op: ''}, stat: {proc: '', op: '', from: '', to: ''}, procs: {proc: '', op: '', from: '', to: ''}};
+const FLT = {home: {proc: '', role: '', op: ''}, stat: {proc: '', role: '', op: '', from: '', to: ''}, procs: {proc: '', role: '', op: '', from: '', to: ''}};
 const fActive = fl => !!(fl.proc || fl.op);
 const isoD = d => d.toISOString().slice(0, 10);
 const dateOk = (wk, day, fl) => { if (!fl.from && !fl.to) return true; const d = isoD(dayDate(wk, day)); return !(fl.from && d < fl.from) && !(fl.to && d > fl.to); };
 const weekInRange = (wk, fl) => (!fl.from || isoD(dayDate(wk, 6)) >= fl.from) && (!fl.to || isoD(dayDate(wk, 0)) <= fl.to);
 const entryOk = (e, fl, wk) => (!fl.proc || norm(e.procedure) === fl.proc) && (!fl.op || e.operator === fl.op) && (wk === undefined || dateOk(wk, e.day, fl));
-const snapOk = (s, fl) => (!fl.proc || norm(s.procedure) === fl.proc) && (!fl.op || s.operator === fl.op) && dateOk(s.wk, s.day, fl);
-const weekCountF = (wk, f, fl) => fActive(fl) ? S.weeks[wk].entries.filter(e => e.fellows.includes(f) && entryOk(e, fl)).length : weekCount(wk, f);
+/* ruolo di un fellow in un intervento: il primo nome è la console, gli altri assistenza */
+const roleOk = (e, f, fl) => !fl.role || ((e.fellows.indexOf(f) === 0 ? 'C' : 'A') === fl.role);
+const snapOk = (s, fl) => (!fl.proc || norm(s.procedure) === fl.proc) && (!fl.op || s.operator === fl.op) && dateOk(s.wk, s.day, fl) && (!fl.role || ((s.fellows || []).indexOf(me()) === 0 ? 'C' : 'A') === fl.role);
+const weekCountF = (wk, f, fl) => fActive(fl) ? S.weeks[wk].entries.filter(e => e.fellows.includes(f) && entryOk(e, fl) && roleOk(e, f, fl)).length : weekCount(wk, f);
 function cumulativeF(f, fl) { let c = 0; const out = {}; for (const wk of weeksSorted()) { c += weekCountF(wk, f, fl); out[wk] = c; } return out; }
 const totalF = (f, fl) => { const w = weeksSorted(); return w.length ? cumulativeF(f, fl)[w[w.length - 1]] : 0; };
 function rangeBar(scope, extra = '') {
@@ -323,9 +325,11 @@ function filterBar(scope, withProc = true, wrap = true) {
   const fl = FLT[scope], all = Object.values(S.weeks).flatMap(w => w.entries);
   const procs = new Map(); all.forEach(e => procs.set(norm(e.procedure), e.procedure));
   const plist = [...procs.entries()].sort((a, b) => a[1].localeCompare(b[1])), ops = [...new Set(all.map(e => e.operator).filter(Boolean))].sort();
+  const majorKeys = (S.major || []).map(norm).filter(k => k !== 'holep');
   if (fl.proc && !procs.has(fl.proc)) fl.proc = '';
+  if (fl.role && !majorKeys.includes(fl.proc)) fl.role = '';
   if (fl.op && !ops.includes(fl.op)) fl.op = '';
-  const html = `${withProc ? `<select data-act="flt" data-scope="${scope}" data-k="proc" aria-label="Intervento"><option value="">Intervento: tutti</option>${plist.map(([k, n]) => `<option value="${esc(k)}" ${k === fl.proc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<select data-act="flt" data-scope="${scope}" data-k="op" aria-label="Tutor"><option value="">Tutor: tutti</option>${ops.map(s => `<option value="${esc(s)}" ${s === fl.op ? 'selected' : ''}>Tutor: ${esc(s)}</option>`).join('')}</select>${fActive(fl) ? `<button class="btn sm" data-act="fltreset" data-scope="${scope}">✕ Azzera filtri</button>` : ''}`;
+  const html = `${withProc ? `<select data-act="flt" data-scope="${scope}" data-k="proc" aria-label="Intervento"><option value="">Intervento: tutti</option>${plist.map(([k, n]) => { const cur = fl.proc + (fl.role ? '|' + fl.role : ''), o = (v, l) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`; return o(k, n) + (majorKeys.includes(k) ? o(k + '|C', n + ' · console') + o(k + '|A', n + ' · assistenza') : ''); }).join('')}</select>` : ''}<select data-act="flt" data-scope="${scope}" data-k="op" aria-label="Tutor"><option value="">Tutor: tutti</option>${ops.map(s => `<option value="${esc(s)}" ${s === fl.op ? 'selected' : ''}>Tutor: ${esc(s)}</option>`).join('')}</select>${fActive(fl) ? `<button class="btn sm" data-act="fltreset" data-scope="${scope}">✕ Azzera filtri</button>` : ''}`;
   return wrap ? `<div class="row fltbar">${html}</div>` : html;
 }
 const colorOf = f => COLORS[S.fellows.indexOf(f) % COLORS.length] || '#888';
@@ -657,7 +661,7 @@ function viewMine() {
   /* ===== 1. i miei interventi: fatti / non fatti ===== */
   const mine = [];
   wks.forEach(wk => S.weeks[wk].entries.forEach(e => {
-    if (!e.fellows.includes(f) || !entryOk(e, fl, wk)) return;
+    if (!e.fellows.includes(f) || !entryOk(e, fl, wk) || !roleOk(e, f, fl)) return;
     const done = isDone(wk, e);
     mine.push({wk, e, done, due: done || dayDate(wk, e.day).getTime() <= T, role: roleOf(e, f), cat: catOf(e.procedure)});
   }));
@@ -712,7 +716,7 @@ function viewMine() {
     if (!entryOk(e, fl, wk)) return;
     const c = catOf(e.procedure), p = gp(e.procedure); p.tot++;
     e.fellows.forEach((x, i) => {
-      const m = FM[x]; if (!m) return;
+      const m = FM[x]; if (!m || (fl.role && (i === 0 ? 'C' : 'A') !== fl.role)) return;
       m.tot++; if (c === 'H') m.H++; else if (c === 'M') { if (i === 0) m.MC++; else m.MA++; } else m.O++;
       p.n[x] = (p.n[x] || 0) + 1; const r = i === 0 ? p.C : p.A; r[x] = (r[x] || 0) + 1;
     });
@@ -729,7 +733,7 @@ function viewMine() {
     <tr class="sumrow"><td><b>Tu − media degli altri</b></td>${cols.map(([k]) => `<td class="c">${dlt(val(FM[f], k) - avgv(k))}</td>`).join('')}</tr></tbody></table></div>`;
   const hbar = hbarSvg(order.map(x => ({label: x, me: x === f, values: [FM[x].H, FM[x].MC, FM[x].MA, FM[x].O]})),
     [{name: 'HoLEP', color: '#e8590c'}, {name: 'Maggiori · console', color: '#d6336c'}, {name: 'Maggiori · assistenza', color: '#e99ab9'}, {name: 'Altri interventi', color: '#9aa3b5'}]);
-  const cntW = (wk, x) => S.weeks[wk].entries.filter(e => e.fellows.includes(x) && entryOk(e, fl, wk)).length;
+  const cntW = (wk, x) => S.weeks[wk].entries.filter(e => e.fellows.includes(x) && entryOk(e, fl, wk) && roleOk(e, x, fl)).length;
   const vsAvg = barSvg(wks.map(weekShort), [
     {name: 'Tu', color: '#2457d6', values: wks.map(wk => cntW(wk, f))},
     {name: 'Media degli altri fellow', color: '#c3c9d6', values: wks.map(wk => others.length ? rnd1(others.reduce((a, x) => a + cntW(wk, x), 0) / others.length) : 0)}]);
@@ -1993,7 +1997,7 @@ document.addEventListener('click', ev => {
   switch (a) {
     case 'tab': tab = el.dataset.t; if (tab === 'sale' && isPhone()) goToday(); render(); break;
     case 'day': showDay(+el.dataset.d); break;
-    case 'fltreset': FLT[el.dataset.scope].proc = ''; FLT[el.dataset.scope].op = ''; render(); break;
+    case 'fltreset': FLT[el.dataset.scope].proc = ''; FLT[el.dataset.scope].role = ''; FLT[el.dataset.scope].op = ''; render(); break;
     case 'rngpreset': { const fl = FLT[el.dataset.scope]; fl.from = el.dataset.from; fl.to = el.dataset.to; render(); break; }
     case 'upload': openUpload(); break;
     case 'close': closeDlg(); break;
@@ -2073,7 +2077,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
-if (t.dataset && t.dataset.act === 'flt') { FLT[t.dataset.scope][t.dataset.k] = t.value; render(); }
+if (t.dataset && t.dataset.act === 'flt') { const fl = FLT[t.dataset.scope]; if (t.dataset.k === 'proc') { const [pk, pr] = t.value.split('|'); fl.proc = pk; fl.role = pr || ''; } else fl[t.dataset.k] = t.value; render(); }
   else if (t.dataset && t.dataset.act === 'rng') { const fl = FLT[t.dataset.scope]; fl[t.dataset.k] = t.value; if (fl.from && fl.to && fl.from > fl.to) [fl.from, fl.to] = [fl.to, fl.from]; render(); }
   else if (t.dataset && t.dataset.act === 'selweek') { selWeek = t.value; selDay = defaultDay(selWeek); render(); }
   else if (t.dataset && t.dataset.act === 'procweek') { procWeek = t.value; render(); }
