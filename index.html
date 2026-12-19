@@ -294,12 +294,12 @@ const timeLabel = (wk, e) => { const t = timeOf(wk, e); return t ? (t.est ? '~' 
 function seed() {
   return {
     settings: {apiKey: '', model: 'claude-sonnet-5-5'},
-    fellows: [...DEFAULT_FELLOWS], major: [...DEFAULT_MAJOR], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando',
+    fellows: [...DEFAULT_FELLOWS], major: [...DEFAULT_MAJOR], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando', gone: {},
     weeks: {}
   };
 }
 function load() {
-  try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.weeks) { j.settings ||= {apiKey:'', model:'claude-sonnet-5-5'}; j.fellows ||= [...DEFAULT_FELLOWS]; j.major ||= [...DEFAULT_MAJOR]; j.done ||= {}; j.cc ||= {}; j.refs ||= {}; j.notes ||= []; j.me ||= 'Armando';
+  try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.weeks) { j.settings ||= {apiKey:'', model:'claude-sonnet-5-5'}; j.fellows ||= [...DEFAULT_FELLOWS]; j.major ||= [...DEFAULT_MAJOR]; j.done ||= {}; j.cc ||= {}; j.refs ||= {}; j.notes ||= []; j.me ||= 'Armando'; j.gone ||= {};
     migrateNames(j);
     // una tantum su questo dispositivo: il reimpianto ureterale è un intervento maggiore
     j.mig ||= {};
@@ -384,6 +384,8 @@ function filterBar(scope, withProc = true, wrap = true) {
   return wrap ? `<div class="row fltbar">${html}</div>` : html;
 }
 const colorOf = f => COLORS[S.fellows.indexOf(f) % COLORS.length] || '#888';
+/* "Fellow attuali": con l'opzione attiva, chi è segnato come non più in sede sparisce da Totali, Interventi e Statistiche (tu resti sempre) */
+const shownFellows = () => S.settings.currentOnly ? S.fellows.filter(f => f === me() || !(S.gone || {})[f]) : S.fellows;
 const salaClass = s => ({'5':'s5','7':'s7','8':'s8'}[String(s)] || '');
 
 function parseFellows(str) {
@@ -443,7 +445,7 @@ function viewHome() {
   const ws = weeksSorted();
   if (!ws.length) return `<div class="card">Nessuna settimana caricata. Premi <b>📷 Carica foto</b> per iniziare.</div>`;
   const last = ws[ws.length - 1], fl = FLT.home;
-  const fellows = S.fellows;
+  const fellows = shownFellows();
   const cards = fellows.map(f => `
     <div class="card fcard" style="--c:${colorOf(f)}" data-act="fellow" data-f="${esc(f)}">
       <div class="name">${esc(f)}</div>
@@ -478,7 +480,7 @@ function drawChart() {
   const ws = weeksSorted();
   if (ws.length < 2) { box.innerHTML = `<span class="muted">Il grafico appare quando hai almeno 2 settimane caricate.</span>`; return; }
   const W = 900, H = 260, L = 40, R = 20, T = 14, B = 34;
-  const series = S.fellows.map(f => ({f, c: cumulativeF(f, FLT.home)}));
+  const series = shownFellows().map(f => ({f, c: cumulativeF(f, FLT.home)}));
   const max = Math.max(1, ...series.flatMap(s => ws.map(w => s.c[w])));
   const x = i => L + (W - L - R) * (ws.length === 1 ? .5 : i / (ws.length - 1));
   const y = v => T + (H - T - B) * (1 - v / max);
@@ -490,7 +492,7 @@ function drawChart() {
     ws.forEach((w, i) => g += `<circle cx="${x(i)}" cy="${y(s.c[w])}" r="3.5" fill="${colorOf(s.f)}"><title>${esc(s.f)} – ${weekShort(w)}: ${s.c[w]}</title></circle>`);
   });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}</svg>
-    <div class="legend">${S.fellows.map(f => `<span><i style="background:${colorOf(f)}"></i>${esc(f)}</span>`).join('')}</div>`;
+    <div class="legend">${shownFellows().map(f => `<span><i style="background:${colorOf(f)}"></i>${esc(f)}</span>`).join('')}</div>`;
 }
 
 /* modifica manuale del numero */
@@ -582,10 +584,10 @@ function viewProc() {
     if (f === me() && d && d.C + d.A > 0) html += `<div class="dn" title="Interventi che hai spuntato come fatti">✓ ${split ? `C${d.C} · A${d.A}` : d.C + d.A}</div>`;
     return `<td class="c">${html}</td>`;
   };
-  const head = S.fellows.map(f => `<th class="c"><b style="color:${colorOf(f)}">●</b> ${esc(f)}${f === me() ? ' <span class="chip">tu</span>' : ''}</th>`).join('');
-  const body = groups.map(([title, list]) => `<tr class="grp"><td colspan="${S.fellows.length + 2}">${title}</td></tr>` +
-    list.map(m => `<tr><td><b>${esc(m.name)}</b></td>${S.fellows.map(f => cell(m, f)).join('')}${cell(m, '')}</tr>`).join('')).join('');
-  const sums = S.fellows.map(f => `<td class="c"><b>${procItems().filter(({e}) => e.fellows.includes(f)).length}</b></td>`).join('');
+  const head = shownFellows().map(f => `<th class="c"><b style="color:${colorOf(f)}">●</b> ${esc(f)}${f === me() ? ' <span class="chip">tu</span>' : ''}</th>`).join('');
+  const body = groups.map(([title, list]) => `<tr class="grp"><td colspan="${shownFellows().length + 2}">${title}</td></tr>` +
+    list.map(m => `<tr><td><b>${esc(m.name)}</b></td>${shownFellows().map(f => cell(m, f)).join('')}${cell(m, '')}</tr>`).join('')).join('');
+  const sums = shownFellows().map(f => `<td class="c"><b>${procItems().filter(({e}) => e.fellows.includes(f)).length}</b></td>`).join('');
   return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Interventi per fellow</h2></div>${rangeBar('procs', filterBar('procs', false, false))}
     <p class="muted" style="margin:0 0 10px"><b>C</b> = Console (primo nome) · <b>A</b> = Assistenza (secondo/terzo nome). Clicca un numero per vedere giorno, sala, operatore e con chi. Nella colonna <b>${esc(me())}</b> puoi spuntare gli interventi che hai fatto davvero (compaiono come <span style="color:var(--ok)">✓</span> sotto il numero). Le correzioni manuali dei totali non contano qui.</p>
     <div class="tbl-wrap"><table class="ptab"><thead><tr><th>Intervento</th>${head}<th class="c">Totale</th></tr></thead><tbody>${body}
@@ -757,7 +759,7 @@ function viewMine() {
     ${nd.length ? `<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Data</th><th>Intervento</th><th>Sala</th><th>Operatore</th><th>Ruolo</th><th>Con</th><th></th></tr></thead><tbody>${ndRows}</tbody></table></div>` : '<div class="muted" style="margin-top:8px">Nessuno: hai spuntato tutto.</div>'}</details>`;
 
   /* ===== 2. confronto con gli altri fellow (sul programma) ===== */
-  const others = S.fellows.filter(x => x !== f), nW = Math.max(1, wks.length);
+  const others = shownFellows().filter(x => x !== f), nW = Math.max(1, wks.length);
   const FM = {}, PR = {};
   const zero = () => ({tot: 0, H: 0, MC: 0, MA: 0, O: 0});
   S.fellows.forEach(x => FM[x] = zero()); FM[f] ||= zero();
@@ -839,7 +841,7 @@ function viewMine() {
     ${ratingSection(wks, fl)}
 
     <h2>Confronto con gli altri fellow</h2>
-    <p class="muted" style="margin:-4px 0 10px">Per gli altri fellow non esistono le spunte, quindi il confronto è sugli interventi <b>pianificati nel programma</b> nel periodo scelto. Sei <b>${rank}°</b> su ${S.fellows.length} per numero di interventi. Ogni riga multi-fellow conta 1 per ciascuno.</p>
+    <p class="muted" style="margin:-4px 0 10px">Per gli altri fellow non esistono le spunte, quindi il confronto è sugli interventi <b>pianificati nel programma</b> nel periodo scelto. Sei <b>${rank}°</b> su ${others.length + 1} per numero di interventi. Ogni riga multi-fellow conta 1 per ciascuno.</p>
     ${cmpTable}
     <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Composizione degli interventi per fellow</div>${hbar}</div>
     <div class="card" style="margin-top:12px"><div class="muted" style="margin-bottom:4px">Settimana per settimana: tu e la media degli altri</div>${vsAvg}</div>
@@ -1238,6 +1240,9 @@ function viewSettings() {
     <div class="field"><label>Modello</label><input type="text" id="set-model" value="${esc(S.settings.model)}"></div>
     <div class="field"><label>Fellow (separati da virgola — i nomi nella foto vengono riconosciuti con questa lista)</label>
       <input type="text" id="set-fellows" value="${esc(S.fellows.join(', '))}"></div>
+    <div class="field"><label class="row" style="gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="set-cur" ${S.settings.currentOnly ? 'checked' : ''} style="width:auto"> Fellow attuali</label>
+      <div class="muted" style="font-size:13px;margin:2px 0 6px">Se spuntata, in <b>Totali</b>, <b>Interventi</b> e <b>Statistiche</b> non vedi i fellow che non sono più in sede (togli la spunta qui sotto a chi se n'è andato; i loro dati restano e tu compari sempre). L'opzione vale per questo dispositivo, l'elenco di chi è in sede si sincronizza.</div>
+      <div class="checks">${S.fellows.map(f => `<label><input type="checkbox" class="set-in" data-f="${esc(f)}" ${(S.gone || {})[f] ? '' : 'checked'}> ${esc(f)} <span class="muted">in sede</span></label>`).join('')}</div></div>
     <button class="btn primary" data-act="savesettings">Salva impostazioni</button>
   </div>
   <h2>Rinomina / unisci fellow</h2>
@@ -1543,17 +1548,18 @@ function openNote(id) {
 }
 
 /* ============================================================
-   Follow-up (FU): biopsie e TURV segnate come "fatto", un mese dopo
+   Follow-up (FU): biopsie e TURBT segnate come "fatto", un mese dopo
    ============================================================ */
 const BX_RES = ['Negativa', 'ISUP 1 (Gleason 3+3)', 'ISUP 2 (Gleason 3+4)', 'ISUP 3 (Gleason 4+3)', 'ISUP 4 (Gleason 8)', 'ISUP 5 (Gleason 9-10)', 'ASAP', 'HGPIN', 'Altro'];
-const TURV_POS = ['Trigono', 'Collo vescicale', 'Meato ureterale destro', 'Meato ureterale sinistro', 'Parete laterale destra', 'Parete laterale sinistra', 'Parete anteriore', 'Parete posteriore', 'Cupola', 'Uretra prostatica'];
-const TURV_GRADE = ['Nessuna neoplasia', 'PUNLMP', 'Basso grado (LG)', 'Alto grado (HG)', 'CIS', 'G1', 'G2', 'G3', 'Altro'];
-const TURV_STAGE = ['pTa', 'pT1', 'pTis', 'pT2 o superiore', 'Non definibile'];
+const TURBT_POS = ['Trigono', 'Collo vescicale', 'Meato ureterale destro', 'Meato ureterale sinistro', 'Parete laterale destra', 'Parete laterale sinistra', 'Parete anteriore', 'Parete posteriore', 'Cupola', 'Uretra prostatica'];
+const TURBT_GRADE = ['Nessuna neoplasia', 'PUNLMP', 'Basso grado (LG)', 'Alto grado (HG)', 'CIS', 'G1', 'G2', 'G3', 'Altro'];
+const TURBT_STAGE = ['pTa', 'pT1', 'pTis', 'pT2 o superiore', 'Non definibile'];
 const fuType = p => /biops/i.test(p) ? 'bx' : /^\s*(rtu\s*-?\s*v|tur\s*-?\s*v|tur\s*-?\s*bt?\b)/i.test(p) ? 'turv' : null;
 const addMonth = d => { const x = new Date(d.getTime()), day = x.getUTCDate(); x.setUTCMonth(x.getUTCMonth() + 1); if (x.getUTCDate() !== day) x.setUTCDate(0); return x; };
 function fuItems() {
   const T = new Date(todayISO() + 'T00:00:00Z').getTime();
-  return Object.entries(S.done || {}).filter(([k, r]) => r.snap && (r.done || r.fu) && fuType(r.snap.procedure)).map(([key, r]) => {
+  /* il follow-up si chiede solo per i pazienti con il codice scritto (quelli già compilati restano sempre visibili) */
+  return Object.entries(S.done || {}).filter(([k, r]) => r.snap && (r.done || r.fu) && fuType(r.snap.procedure) && (r.fu || String(r.ref || '').trim())).map(([key, r]) => {
     const date = dayDate(r.snap.wk, r.snap.day), due = r.snooze ? new Date(r.snooze + 'T00:00:00Z') : addMonth(date);
     return {key, r, date, due, type: fuType(r.snap.procedure), status: r.fu ? 'filled' : due.getTime() <= T ? 'due' : 'wait'};
   }).sort((a, b) => a.date - b.date);
@@ -1639,13 +1645,13 @@ function fuStats(filled) {
   }
   if (tv.length) {
     const yes = (k) => { const l = tv.filter(f => f[k] === 'Sì' || f[k] === 'No'); return frac(l.filter(f => f[k] === 'Sì').length, l.length); };
-    html += `<h3 style="margin-top:20px">TURV (${tv.length} con referto)</h3><div class="cards">
+    html += `<h3 style="margin-top:20px">TURBT (${tv.length} con referto)</h3><div class="cards">
       ${card('Muscolare presente nel pezzo', yes('muscle'), 'esclusi i "non specificato"')}
       ${card('Muscolare infiltrata', yes('invaded'), 'esclusi i "non valutabile"')}</div>`;
     const dist = (key, list) => list.map(v => ({v, n: tv.filter(f => (f[key] || '') === v).length})).filter(x => x.n).map(x => [x.v || 'Non indicato', frac(x.n, tv.length)]);
-    html += table(['Grado', 'Casi'], dist('grade', TURV_GRADE)) + table(['Stadio', 'Casi'], dist('stage', [...TURV_STAGE, '']));
-    const pos = TURV_POS.map(p => ({p, n: tv.filter(f => (f.positions || []).includes(p)).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
-    if (pos.length) html += table(['Posizione della lesione', 'TURV'], pos.map(x => [x.p, frac(x.n, tv.length)]));
+    html += table(['Grado', 'Casi'], dist('grade', TURBT_GRADE)) + table(['Stadio', 'Casi'], dist('stage', [...TURBT_STAGE, '']));
+    const pos = TURBT_POS.map(p => ({p, n: tv.filter(f => (f.positions || []).includes(p)).length})).filter(x => x.n).sort((a, b) => b.n - a.n);
+    if (pos.length) html += table(['Posizione della lesione', 'TURBT'], pos.map(x => [x.p, frac(x.n, tv.length)]));
   }
   return html;
 }
@@ -1653,7 +1659,7 @@ function fuStats(filled) {
 function viewFu() {
   const all = fuItems(), due = all.filter(x => x.status === 'due'), wait = all.filter(x => x.status === 'wait').sort((a, b) => a.due - b.due), filled = all.filter(x => x.status === 'filled').reverse();
   const dueHtml = due.map(x => `<div class="card di" style="border-left:5px solid #e8590c">
-      <div class="di-h"><span class="chip ${x.type === 'bx' ? 'k-mine' : 'k-note'}">${x.type === 'bx' ? 'Biopsia' : 'TURV'}</span><span class="muted">eseguita ${fuDate(x.date)}</span></div>
+      <div class="di-h"><span class="chip ${x.type === 'bx' ? 'k-mine' : 'k-note'}">${x.type === 'bx' ? 'Biopsia' : 'TURBT'}</span><span class="muted">eseguita ${fuDate(x.date)}</span></div>
       <div style="margin-top:4px">${caseInfo(x)}</div>
       ${x.r.comment ? `<div class="cm">💬 ${esc(x.r.comment)}</div>` : ''}
       <div style="margin-top:8px;font-weight:600">${x.type === 'bx' ? 'È passato un mese: qual era il PI-RADS? Inseriscilo con l\'esito.' : 'È passato un mese: com\'è l\'istologico?'}</div>
@@ -1669,15 +1675,15 @@ function viewFu() {
       <td><b>${esc(f.systematic.result || '—')}</b>${f.systematic.note ? ` <span class="muted">(${esc(f.systematic.note)})</span>` : ''}</td><td style="white-space:pre-wrap">${esc(f.note || '')}</td><td>${edit(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">Nessuna biopsia compilata.</div>';
   const tvHtml = tv.length ? `<div class="tbl-wrap"><table><thead><tr><th>Eseguita</th><th>Riferimento</th><th>Posizione lesione</th><th class="c">Muscolare nel pezzo</th><th class="c">Muscolare infiltrata</th><th>Grado</th><th>Stadio</th><th>Note</th><th></th></tr></thead><tbody>${tv.map(x => { const f = x.r.fu; return `<tr>
       <td>${fuDate(x.date)}<div class="sm">${esc(x.r.snap.operator || '')}${lost(x)}</div></td><td>${esc(x.r.ref || '—')}</td>
-      <td>${esc([...(f.positions || []), f.posNote].filter(Boolean).join(', ') || '—')}</td><td class="c">${esc(f.muscle || '—')}</td><td class="c">${esc(f.invaded || '—')}</td><td><b>${esc(f.grade || '—')}</b></td><td>${esc(f.stage || '—')}</td><td style="white-space:pre-wrap">${esc(f.note || '')}</td><td>${edit(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">Nessuna TURV compilata.</div>';
+      <td>${esc([...(f.positions || []), f.posNote].filter(Boolean).join(', ') || '—')}</td><td class="c">${esc(f.muscle || '—')}</td><td class="c">${esc(f.invaded || '—')}</td><td><b>${esc(f.grade || '—')}</b></td><td>${esc(f.stage || '—')}</td><td style="white-space:pre-wrap">${esc(f.note || '')}</td><td>${edit(x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="muted">Nessuna TURBT compilata.</div>';
   return `<h2>🔬 Follow-up</h2>
-    <p class="muted" style="margin:-4px 0 10px">Le tue <b>biopsie</b> e <b>TURV (RTUv)</b> spuntate come <b>Fatto</b> compaiono qui un mese dopo l'intervento. Scrivi il <b>codice paziente</b> (qui, in Sale della settimana o nella tabella Interventi) per ritrovarlo. Non inserire nomi o date di nascita.</p>
+    <p class="muted" style="margin:-4px 0 10px">Le tue <b>biopsie</b> e <b>TURBT</b> spuntate come <b>Fatto</b> compaiono qui un mese dopo l'intervento, <b>solo se hai scritto il codice paziente</b> (in Sale della settimana o nella tabella Interventi): senza codice non ti chiedo il follow-up. Non inserire nomi o date di nascita.</p>
     <div class="card" style="margin-bottom:12px"><div class="field" style="margin:0"><label>🔎 Cerca paziente</label><input id="pt-q" autocomplete="off" placeholder="Scrivi il codice paziente (anche solo una parte)…" value="${esc(ptQ)}"></div><div id="pt-res">${ptResults()}</div></div>
     <h2>Da compilare (${due.length})</h2>${dueHtml || '<div class="muted">Niente da compilare per ora.</div>'}
     <h2>In attesa (${wait.length})</h2>${waitHtml}
     <h2>📊 Statistiche dei risultati</h2>${fuStats(filled)}
     <h2>Biopsie compilate (${bx.length}${bx.length ? ` · malattia in ${bx.filter(x => bxDisease(x.r.fu) === 'Sì').length}` : ''})</h2>${bxHtml}
-    <h2>TURV compilate (${tv.length})</h2>${tvHtml}`;
+    <h2>TURBT compilate (${tv.length})</h2>${tvHtml}`;
 }
 const opts = (list, sel, empty = '— scegli —') => `<option value="">${empty}</option>${list.map(o => `<option ${o === sel ? 'selected' : ''}>${esc(o)}</option>`).join('')}`;
 const targetRow = (t = {}) => `<div class="fu-t card" style="padding:8px 10px;margin-bottom:6px"><div class="row"><b class="fu-tn">Target</b>
@@ -1696,13 +1702,13 @@ function openFu(key) {
     <div class="field"><label>Numero di biopsie (prelievi totali)</label><input type="number" id="fu-cores" min="0" max="99" style="max-width:120px" value="${esc(f.cores ?? '')}"></div>
     <div class="field"><label>Target: <span id="fu-ntar">0</span></label><div id="fu-targets">${(f.targets || []).map(targetRow).join('')}</div><button class="btn sm" data-act="fu-addt">+ Aggiungi target</button></div>
     <div class="field"><label>Malattia sulle sistematiche</label><div class="row"><select id="fu-sys">${opts(BX_RES, (f.systematic || {}).result)}</select><input id="fu-sysnote" value="${esc((f.systematic || {}).note || '')}" placeholder="Note (es. quanti prelievi positivi, sede)" style="flex:1;min-width:200px"></div></div>` : `
-    <div class="field"><label>Posizione della lesione (anche più di una)</label><div class="checks">${TURV_POS.map(p => `<label><input type="checkbox" class="fu-pos" value="${esc(p)}" ${(f.positions || []).includes(p) ? 'checked' : ''}> ${esc(p)}</label>`).join('')}</div>
+    <div class="field"><label>Posizione della lesione (anche più di una)</label><div class="checks">${TURBT_POS.map(p => `<label><input type="checkbox" class="fu-pos" value="${esc(p)}" ${(f.positions || []).includes(p) ? 'checked' : ''}> ${esc(p)}</label>`).join('')}</div>
       <input id="fu-posnote" value="${esc(f.posNote || '')}" placeholder="Altra posizione / dettagli (numero e dimensioni)" style="margin-top:6px"></div>
     <div class="row"><div class="field"><label>Muscolare presente nel pezzo resecato</label><select id="fu-mus">${yn(f.muscle, ['Sì', 'No', 'Non specificato'])}</select></div>
       <div class="field"><label>Muscolare infiltrata</label><select id="fu-inv">${yn(f.invaded, ['No', 'Sì', 'Non valutabile'])}</select></div></div>
-    <div class="row"><div class="field"><label>Grado di malattia diagnosticato</label><select id="fu-grade">${opts(TURV_GRADE, f.grade)}</select></div>
-      <div class="field"><label>Stadio (facoltativo)</label><select id="fu-stage">${opts(TURV_STAGE, f.stage, '—')}</select></div></div>`;
-  openDlg(`Follow-up ${x.type === 'bx' ? 'biopsia' : 'TURV'}`, `${head}${body}<div class="field"><label>Note</label><textarea id="fu-note">${esc(f.note || '')}</textarea></div>`,
+    <div class="row"><div class="field"><label>Grado di malattia diagnosticato</label><select id="fu-grade">${opts(TURBT_GRADE, f.grade)}</select></div>
+      <div class="field"><label>Stadio (facoltativo)</label><select id="fu-stage">${opts(TURBT_STAGE, f.stage, '—')}</select></div></div>`;
+  openDlg(`Follow-up ${x.type === 'bx' ? 'biopsia' : 'TURBT'}`, `${head}${body}<div class="field"><label>Note</label><textarea id="fu-note">${esc(f.note || '')}</textarea></div>`,
     `${x.r.fu ? `<button class="btn danger" style="margin-right:auto" data-act="fudel" data-key="${esc(key)}">Cancella questo FU</button>` : ''}<button class="btn" data-act="close">Annulla</button><button class="btn primary" data-act="fusave" data-key="${esc(key)}">Salva</button>`);
   countTargets();
 }
@@ -1746,6 +1752,7 @@ function renameFellow(oldN, newRaw) {
   Object.values(S.done).forEach(r => { if (r.snap) r.snap.fellows = mapF(r.snap.fellows); });
   S.fellows = merge ? S.fellows.filter(f => f !== oldN) : S.fellows.map(f => f === oldN ? newN : f);
   if (S.me === oldN) S.me = newN;
+  if (S.gone && S.gone[oldN]) { delete S.gone[oldN]; if (!merge) S.gone[newN] = true; }
   save(); render(); toast(merge ? `"${oldN}" unito a "${newN}"` : `"${oldN}" rinominato in "${newN}"`);
 }
 
@@ -1826,7 +1833,7 @@ async function exportXlsx() {
   XLSX.utils.book_append_sheet(wb, A([['Data intervento', 'Riferimento', 'Operatore', 'PI-RADS', 'Malattia', 'N. biopsie', 'N. target', 'Target (PI-RADS, esito, note)', 'Sistematiche', 'Note sistematiche', 'Note'],
     ...fus.filter(x => x.type === 'bx').map(x => { const f = x.r.fu; return [fmtDMY(x.date), x.r.ref || '', x.r.snap.operator, bxPirads(f), bxDisease(f), f.cores ?? '', f.targets.length, f.targets.map((t, i) => `T${i + 1}: PI-RADS ${t.pirads || '-'} ${t.result || '-'}${t.note ? ' (' + t.note + ')' : ''}`).join('; '), f.systematic.result, f.systematic.note, f.note]; })]), 'FU Biopsie');
   XLSX.utils.book_append_sheet(wb, A([['Data intervento', 'Riferimento', 'Operatore', 'Posizione lesione', 'Muscolare nel pezzo', 'Muscolare infiltrata', 'Grado', 'Stadio', 'Note'],
-    ...fus.filter(x => x.type === 'turv').map(x => { const f = x.r.fu; return [fmtDMY(x.date), x.r.ref || '', x.r.snap.operator, [...(f.positions || []), f.posNote].filter(Boolean).join(', '), f.muscle, f.invaded, f.grade, f.stage, f.note]; })]), 'FU TURV');
+    ...fus.filter(x => x.type === 'turv').map(x => { const f = x.r.fu; return [fmtDMY(x.date), x.r.ref || '', x.r.snap.operator, [...(f.positions || []), f.posNote].filter(Boolean).join(', '), f.muscle, f.invaded, f.grade, f.stage, f.note]; })]), 'FU TURBT');
   const buf = XLSX.write(wb, {type: 'array', bookType: 'xlsx'});
   const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   await saveBlob(new Blob([buf], {type: mime}), 'imm-planning-' + todayISO() + '.xlsx', 'Excel', {[mime]: ['.xlsx']});
@@ -1966,7 +1973,7 @@ function saveUpload() {
    cifrato sul dispositivo (AES-GCM) con una frase segreta scelta dall'utente
    ============================================================ */
 const SYNC_CFG = 'imm-sync-cfg', SYNC_BASE = 'imm-sync-base', SYNC_TOKEN = 'imm-sync-token', SYNC_FILE = 'imm-sync.json';
-const SYNC_KEYS = ['fellows', 'weeks', 'major', 'done', 'cc', 'refs', 'notes', 'me'];
+const SYNC_KEYS = ['fellows', 'weeks', 'major', 'done', 'cc', 'refs', 'notes', 'me', 'gone'];
 const GIS_URL = 'https://accounts.google.com/gsi/client';
 const readStore = (store, k) => { try { return JSON.parse(window[store].getItem(k)); } catch (e) { return null; } };
 const writeStore = (store, k, v) => { try { if (v === null) window[store].removeItem(k); else window[store].setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -2100,7 +2107,7 @@ function syncStatusText() {
 /* non cambio i dati mentre stai scrivendo o hai una finestra aperta */
 const uiBusy = () => dlg().open || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || !!($('#note-text') && $('#note-text').value.trim());
 function applyData(d) {
-  const empty = {fellows: [], weeks: {}, major: [], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando'};
+  const empty = {fellows: [], weeks: {}, major: [], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando', gone: {}};
   SYNC_KEYS.forEach(k => S[k] = clone(d[k]) ?? empty[k]);
   migrateNames(S);
   applyingSync = true; save(); applyingSync = false;
@@ -2268,10 +2275,12 @@ document.addEventListener('click', ev => {
       S.me = $('#set-me').value.trim() || 'Armando';
       S.major = $('#set-major').value.split(',').map(s => s.trim()).filter(Boolean);
       const fl = $('#set-fellows').value.split(',').map(s => s.trim()).filter(Boolean); if (fl.length) S.fellows = [...new Set(fl)];
+      S.settings.currentOnly = $('#set-cur').checked;
+      S.gone = {}; document.querySelectorAll('.set-in').forEach(c => { if (!c.checked && S.fellows.includes(c.dataset.f)) S.gone[c.dataset.f] = true; });
       save(); render(); toast('Impostazioni salvate'); break;
     }
     case 'export': {
-      const blob = new Blob([JSON.stringify({fellows: S.fellows, weeks: S.weeks, major: S.major, done: S.done, cc: S.cc, refs: S.refs, notes: S.notes, me: S.me}, null, 1)], {type: 'application/json'});
+      const blob = new Blob([JSON.stringify({fellows: S.fellows, weeks: S.weeks, major: S.major, done: S.done, cc: S.cc, refs: S.refs, notes: S.notes, me: S.me, gone: S.gone || {}}, null, 1)], {type: 'application/json'});
       saveBlob(blob, 'imm-planning-backup-' + todayISO() + '.json', 'Backup JSON', {'application/json': ['.json']}); break;
     }
     case 'rename': renameFellow($('#ren-old').value, $('#ren-new').value.trim()); break;
@@ -2299,7 +2308,7 @@ if (t.dataset && t.dataset.act === 'flt') { const fl = FLT[t.dataset.scope]; if 
   else if (t.classList && t.classList.contains('done-comment')) { const r = S.done[t.dataset.key]; if (r) { r.comment = t.value; save(); toast('Commento salvato'); } }
   else if (t.id === 'imp') {
     const f = t.files[0]; if (!f) return;
-    f.text().then(txt => { try { const j = JSON.parse(txt); if (!j.weeks) throw 0; if (confirm('Sostituire i dati attuali con il backup?')) { S.weeks = j.weeks; if (j.fellows) S.fellows = j.fellows; if (j.major) S.major = j.major; S.done = j.done || {}; S.cc = j.cc || {}; S.refs = j.refs || {}; S.notes = j.notes || []; if (j.me) S.me = j.me; save(); selWeek = currentWeekKey(); render(); toast('Backup importato'); } } catch (e) { toast('File non valido'); } });
+    f.text().then(txt => { try { const j = JSON.parse(txt); if (!j.weeks) throw 0; if (confirm('Sostituire i dati attuali con il backup?')) { S.weeks = j.weeks; if (j.fellows) S.fellows = j.fellows; if (j.major) S.major = j.major; S.done = j.done || {}; S.cc = j.cc || {}; S.refs = j.refs || {}; S.notes = j.notes || []; S.gone = j.gone || {}; if (j.me) S.me = j.me; save(); selWeek = currentWeekKey(); render(); toast('Backup importato'); } } catch (e) { toast('File non valido'); } });
   } else if (t.classList.contains('r-start')) updateStartInfo(t);
 });
 document.addEventListener('input', ev => { if (ev.target.id === 'diary-q') { diaryQ = ev.target.value; const f = $('#diary-feed'); if (f) f.innerHTML = diaryFeed(); } });
