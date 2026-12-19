@@ -61,6 +61,8 @@
   .case:hover{box-shadow:0 1px 8px rgba(20,30,60,.22)}
   .case.s5{border-left-color:#e0b200;background:#fffbe9} .case.s7{border-left-color:#6aa6d6;background:#f1f7fc} .case.s8{border-left-color:#d86aa3;background:#fdf1f7}
   .case .pm{font-size:10px;font-weight:700;color:var(--muted);margin-right:5px;letter-spacing:.03em}
+  .case .pm.tm{font-size:12px;color:#3a4256;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap}
+  .case .pm.est{font-style:italic;font-weight:600;color:#7a8296}
   .case .muted{font-size:12px}
   .stars{display:inline-flex;align-items:center;flex-wrap:nowrap;margin-top:4px;white-space:nowrap}
   .stars .st{border:0;background:none;padding:0;width:15px;font-size:16px;line-height:1.2;color:#cfd3dc;cursor:pointer}
@@ -230,7 +232,7 @@ const DAYS   = ['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'
 const DAYS_S = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
 const COLORS = ['#2457d6','#d6336c','#2f9e44','#e8590c','#7048e8','#0c8599','#a61e4d','#5c7cfa'];
 const DEFAULT_FELLOWS = []; // i nomi si aggiungono da soli con le importazioni (nessun dato personale nel codice)
-const DEFAULT_MAJOR = ['PR', 'Nephrectomie partielle'];
+const DEFAULT_MAJOR = ['Radical prostatectomy', 'Partial nephrectomy', 'Nephroureterectomy', 'Open nephrectomy', 'Ureteral reimplantation'];
 
 let uid = () => Math.random().toString(36).slice(2, 10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -238,7 +240,23 @@ const $ = (s, r = document) => r.querySelector(s);
 /* uniformazione: sigla operatore sempre MAIUSCOLA e senza spazi in più; nomi intervento senza spazi doppi */
 const normOp = s => String(s || '').replace(/\s+/g, ' ').trim().toUpperCase();
 /* nomi diversi dello stesso intervento → un nome solo */
-const PROC_ALIAS = {'lithotritie vessie': 'Lithotritie', 'nfu open': 'NFU'};
+/* gli interventi sono scritti in inglese nell'app: i vecchi nomi francesi (e le sigle) diventano il nome inglese, anche nei dati già salvati */
+const PROC_ALIAS = {
+  'pr': 'Radical prostatectomy', 'prostatectomie radicale': 'Radical prostatectomy', 'prostatectomie': 'Radical prostatectomy',
+  'nephrectomie partielle': 'Partial nephrectomy', 'néphrectomie partielle': 'Partial nephrectomy',
+  'nephrectomie ouverte': 'Open nephrectomy', 'néphrectomie ouverte': 'Open nephrectomy',
+  'nephrectomie par coelio': 'Laparoscopic nephrectomy', 'nephrectomie': 'Nephrectomy', 'néphrectomie': 'Nephrectomy',
+  'nephroureterectomie par coelio': 'Nephroureterectomy', 'nephroureterectomie': 'Nephroureterectomy', 'néphro-urétérectomie': 'Nephroureterectomy',
+  'cystectomie': 'Cystectomy', 'biopsie': 'Biopsy', 'biopsies': 'Biopsy',
+  'rtuv': 'TURBT', 'turv': 'TURBT', 'rtup': 'TURP',
+  'jj': 'JJ stent', 'uretrotomie': 'Urethrotomy', 'uretroplastie': 'Urethroplasty',
+  'lithotritie': 'Lithotripsy', 'lithotritie vessie': 'Lithotripsy', 'esfinter': 'Sphincter', 'curie': 'Brachytherapy',
+  'colporrafie': 'Colporrhaphy', 'ureteroscopie': 'Ureteroscopy', 'kyste epididymaire': 'Epididymal cyst', 'cryotherapie': 'Cryotherapy',
+  'jonction par coelio': 'Pyeloplasty', 'bandelette': 'Sling', 'reimplantation urétérale': 'Ureteral reimplantation', 'reimplantation ureterale': 'Ureteral reimplantation',
+  'nlpc': 'PCNL', 'vasectomie': 'Vasectomy', 'orchidectomie': 'Orchiectomy', 'varicocelectomie': 'Varicocelectomy', 'prothèse pénienne': 'Penile prosthesis',
+  'néphrostomie': 'Nephrostomy', 'nephrostomie': 'Nephrostomy', 'cystoscopie': 'Cystoscopy', 'incision du col': 'Bladder neck incision', 'cystostomie': 'Cystostomy',
+  'nfu open': 'NFU'
+};
 const normProc = s => { const n = String(s || '').replace(/\s+/g, ' ').trim(); return PROC_ALIAS[n.toLowerCase()] || n; };
 /* se il nome esiste già (anche scritto con maiuscole diverse) usa quello, così "holep" diventa "HoLEP" */
 function canonProc(s) {
@@ -246,6 +264,31 @@ function canonProc(s) {
   for (const w of Object.values(S.weeks)) for (const e of w.entries) if (e.procedure.toLowerCase() === l) return e.procedure;
   return n;
 }
+
+/* ---- orari: t0/t1 ("HH:MM") arrivano dal PDF; per gli interventi senza orario (foto/Excel) ne stimo uno e lo segno con ~ ---- */
+const toMin = t => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(t || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const fmtMin = m => p2(Math.floor(m / 60)) + ':' + p2(m % 60);
+const normT = t => { const m = toMin(t); return m === null ? '' : fmtMin(m); };
+const hasTime = e => toMin(e.t0) !== null && toMin(e.t1) !== null;
+const EST_DUR = [[/^(radical|partial neph|nephr|open neph|laparoscopic neph|pyeloplasty|cystectomy|ureteral reimpl)/i, 270], [/holep/i, 120], [/biops|^jj|botox|phimosis|cystoscop/i, 45]];
+const estDur = proc => (EST_DUR.find(([re]) => re.test(proc)) || [0, 60])[1];
+/* {t0, t1, est} per un intervento di una settimana: orario vero se c'è, altrimenti stima (mattina da 08:00, pomeriggio da 13:00, uno dopo l'altro nella stessa sala) */
+function timeOf(wk, e) {
+  if (hasTime(e)) return {t0: normT(e.t0), t1: normT(e.t1), est: false};
+  const w = S.weeks[wk]; if (!w) return null;
+  const grp = w.entries.filter(x => x.day === e.day && String(x.sala) === String(e.sala) && !hasTime(x));
+  let t = null;
+  for (const per of ['AM', 'PM']) {
+    t = per === 'AM' ? 8 * 60 : Math.max(13 * 60, t ?? 0);
+    for (const x of grp.filter(y => y.period === per)) {
+      const end = t + estDur(x.procedure);
+      if (x === e) return {t0: fmtMin(t), t1: fmtMin(end), est: true};
+      t = end;
+    }
+  }
+  return null;
+}
+const timeLabel = (wk, e) => { const t = timeOf(wk, e); return t ? (t.est ? '~' : '') + t.t0 + '–' + t.t1 : (e.period === 'AM' ? 'MATT' : 'POM'); };
 
 /* stato iniziale: vuoto (i dati arrivano da Excel/foto, backup o sincronizzazione) */
 function seed() {
@@ -257,18 +300,26 @@ function seed() {
 }
 function load() {
   try { const j = JSON.parse(localStorage.getItem(LS)); if (j && j.weeks) { j.settings ||= {apiKey:'', model:'claude-sonnet-5-5'}; j.fellows ||= [...DEFAULT_FELLOWS]; j.major ||= [...DEFAULT_MAJOR]; j.done ||= {}; j.cc ||= {}; j.refs ||= {}; j.notes ||= []; j.me ||= 'Armando';
-    // le chiavi di spunte, commenti e codici contengono il nome dell'intervento: le sposto sul nome unificato
-    ['done', 'cc', 'refs'].forEach(st => Object.keys(j[st]).forEach(k => {
-      const p = k.split('|'), a = PROC_ALIAS[p[4]]; if (!a) return;
-      p[4] = a.toLowerCase(); let nk = p.join('|');
-      while (j[st][nk] !== undefined) { p[6] = String(+p[6] + 1); nk = p.join('|'); }
-      j[st][nk] = j[st][k]; delete j[st][k];
-    }));
-    // uniforma anche i dati già salvati
-    Object.values(j.weeks).forEach(w => (w.entries || []).forEach(e => { e.operator = normOp(e.operator); e.procedure = normProc(e.procedure); }));
-    Object.values(j.done).forEach(r => { if (r.snap) { r.snap.operator = normOp(r.snap.operator); r.snap.procedure = normProc(r.snap.procedure); } });
+    migrateNames(j);
+    // una tantum su questo dispositivo: il reimpianto ureterale è un intervento maggiore
+    j.mig ||= {};
+    if (!j.mig.reimplMajor) { j.mig.reimplMajor = 1; if (!j.major.some(m => m.toLowerCase() === 'ureteral reimplantation')) j.major.push('Ureteral reimplantation'); }
     return j; } } catch (e) {}
   return seed();
+}
+/* uniforma i nomi dei dati (anche dopo una sincronizzazione da un dispositivo non ancora aggiornato) */
+function migrateNames(j) {
+  // le chiavi di spunte, commenti e codici contengono il nome dell'intervento: le sposto sul nome unificato
+  ['done', 'cc', 'refs'].forEach(st => Object.keys(j[st]).forEach(k => {
+    const p = k.split('|'), a = PROC_ALIAS[p[4]]; if (!a) return;
+    p[4] = a.toLowerCase(); let nk = p.join('|');
+    while (j[st][nk] !== undefined) { p[6] = String(+p[6] + 1); nk = p.join('|'); }
+    j[st][nk] = j[st][k]; delete j[st][k];
+  }));
+  // uniforma anche i dati già salvati
+  Object.values(j.weeks).forEach(w => (w.entries || []).forEach(e => { e.operator = normOp(e.operator); e.procedure = normProc(e.procedure); }));
+  Object.values(j.done).forEach(r => { if (r.snap) { r.snap.operator = normOp(r.snap.operator); r.snap.procedure = normProc(r.snap.procedure); } });
+  j.major = [...new Set((j.major || []).map(normProc))];
 }
 let S = load();
 function save() { if (window.onDataSaved) window.onDataSaved(); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('⚠️ Impossibile salvare nel browser'); } }
@@ -842,13 +893,13 @@ function weekSelect() {
 let saleFellow = '';   // vuoto = predefinito: sul telefono "me", sul computer tutti
 const phoneMQ = window.matchMedia('(max-width: 700px)');
 const isPhone = () => phoneMQ.matches;
-const bySalaPeriod = (a, b) => String(a.sala).localeCompare(String(b.sala), undefined, {numeric: true}) || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1);
+const bySalaPeriod = (a, b) => String(a.sala).localeCompare(String(b.sala), undefined, {numeric: true}) || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1) || (hasTime(a) && hasTime(b) ? toMin(a.t0) - toMin(b.t0) : 0);
 /* riquadro di un intervento, visto dal fellow f (null = nessun punto di vista: elenca tutti) */
 function caseBox(e, f) {
   const others = e.fellows.filter(x => x !== f), role = f ? roleLabel(e, f) : '—', com = getComment(selWeek, e), dn = f === me() && isDone(selWeek, e);
   const sub = f ? [role !== '—' ? role : '', others.length ? 'con ' + others.map(esc).join(', ') : ''].filter(Boolean).join(' · ') : namesHTML(e, '');
   return `<div class="case ${salaClass(e.sala)}" data-act="editcase" data-wk="${selWeek}" data-id="${e.id}" title="Clicca per modificare">
-    <span class="pm">${e.period === 'AM' ? 'MATT' : 'POM'}</span><b>${esc(e.procedure)}</b>${e.operator ? ` <span class="chip">${esc(e.operator)}</span>` : ''}${e.changed ? ' <span class="tag" style="cursor:default" title="Modificato a mano">✎</span>' : ''}${sub ? `<div class="muted">${sub}</div>` : ''}${com ? `<div class="cm">💬 ${esc(com)}</div>` : ''}${caseRefInput(selWeek, e)}<div class="acts">${f === me() ? `<button class="donebtn ${dn ? 'on' : ''}" data-act="donebtn" data-wk="${selWeek}" data-id="${e.id}" title="Segna se l'hai fatto davvero tu">${dn ? '✓ Fatto' : 'Fatto?'}</button>` : ''}<button class="cbtn" data-act="comment" data-wk="${selWeek}" data-id="${e.id}">💬 ${com ? 'Modifica' : 'Commenta'}</button></div>${dn ? starsHTML(entryKey(selWeek, e)) : ''}</div>`;
+    <span class="pm ${hasTime(e) ? 'tm' : timeOf(selWeek, e) ? 'tm est' : ''}" ${!hasTime(e) && timeOf(selWeek, e) ? 'title="Orario stimato: il planning non lo riportava"' : ''}>${timeLabel(selWeek, e)}</span><b>${esc(e.procedure)}</b>${e.operator ? ` <span class="chip">${esc(e.operator)}</span>` : ''}${e.changed ? ' <span class="tag" style="cursor:default" title="Modificato a mano">✎</span>' : ''}${sub ? `<div class="muted">${sub}</div>` : ''}${com ? `<div class="cm">💬 ${esc(com)}</div>` : ''}${caseRefInput(selWeek, e)}<div class="acts">${f === me() ? `<button class="donebtn ${dn ? 'on' : ''}" data-act="donebtn" data-wk="${selWeek}" data-id="${e.id}" title="Segna se l'hai fatto davvero tu">${dn ? '✓ Fatto' : 'Fatto?'}</button>` : ''}<button class="cbtn" data-act="comment" data-wk="${selWeek}" data-id="${e.id}">💬 ${com ? 'Modifica' : 'Commenta'}</button></div>${dn ? starsHTML(entryKey(selWeek, e)) : ''}</div>`;
 }
 function dayCases(list, view) {
   const bySala = [];
@@ -877,7 +928,7 @@ function viewSaleTable() {
     return `<tr><td><b style="color:${colorOf(f)}">●</b> <a href="#" data-act="fellow" data-f="${esc(f)}" style="color:inherit;font-weight:600">${esc(f)}</a></td>${cells}</tr>`;
   }).join('');
   return `<div class="row" style="margin-bottom:6px"><h2 style="margin:0">Sale</h2>${weekSelect()}${fsel}</div>
-    <p class="muted" style="margin:0 0 10px">Ogni riquadro è un intervento: <b>clicca</b> per cambiare giorno, sala, turno, intervento, operatore o fellow (o per eliminarlo se non è stato fatto). <b>+ aggiungi</b> inserisce un intervento non previsto. Il segno <span class="tag" style="cursor:default">✎</span> indica una modifica fatta a mano.
+    <p class="muted" style="margin:0 0 10px">Ogni riquadro è un intervento: <b>clicca</b> per cambiare giorno, sala, turno, intervento, operatore o fellow (o per eliminarlo se non è stato fatto). <b>+ aggiungi</b> inserisce un intervento non previsto. Il segno <span class="tag" style="cursor:default">✎</span> indica una modifica fatta a mano. L'orario <i>con ~</i> è stimato (il planning non lo riportava); quello senza ~ viene dal PDF.
     <span class="legend" style="margin-left:6px"><span><i style="background:var(--s5)"></i>Sala 5</span><span><i style="background:var(--s7)"></i>Sala 7</span><span><i style="background:var(--s8)"></i>Sala 8</span></span></p>
     <div class="tbl-wrap"><table><thead><tr><th>Fellow</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -903,6 +954,7 @@ function viewSale() {
       <button class="addc" data-act="addcase" data-wk="${selWeek}" data-f="${esc(sel === 'all' ? me() : sel)}" data-d="${i}">+ aggiungi</button></section>`;
   }).join('');
   return `<div class="row salesel">${weekSelect()}${fsel}</div>
+    ${w.entries.some(e => !hasTime(e)) ? '<div class="muted" style="font-size:12px;margin:-2px 0 6px">~ = orario stimato (il planning non lo riportava)</div>' : ''}
     <div class="daybar">${bar}</div>
     <div class="days" id="days">${pages}</div>`;
 }
@@ -986,6 +1038,10 @@ function caseForm(e, com = '', ref = '') {
       <div class="field"><label>Sala</label><input id="c-sala" style="width:90px" value="${esc(e.sala)}"></div>
       <div class="field"><label>Turno</label><select id="c-per"><option value="AM" ${e.period === 'AM' ? 'selected' : ''}>Mattina</option><option value="PM" ${e.period === 'PM' ? 'selected' : ''}>Pomeriggio</option></select></div>
     </div>
+    <div class="row" style="align-items:flex-end">
+      <div class="field"><label>Orario inizio (facoltativo)</label><input id="c-t0" type="time" style="width:120px" value="${esc(hasTime(e) ? normT(e.t0) : '')}"></div>
+      <div class="field"><label>fine</label><input id="c-t1" type="time" style="width:120px" value="${esc(hasTime(e) ? normT(e.t1) : '')}"></div>
+    </div>
     <div class="field"><label>Intervento</label><input id="c-proc" list="proc-list" value="${esc(e.procedure)}"></div>
     <div class="field"><label>Operatore (sigla)</label><input id="c-op" list="op-list" style="max-width:180px" value="${esc(e.operator)}"></div>
     <div class="field"><label>Fellow (separati da virgola — il <b>primo</b> è la console, gli altri assistenza)</label><input id="c-fel" value="${esc((e.fellows || []).join(', '))}"></div>
@@ -1013,6 +1069,8 @@ function saveCase(wk, id) {
   withStableKeys(wk, () => {
     if (isNew) { e = {id: uid()}; w.entries.push(e); }
     Object.assign(e, v, {changed: true}); w.edited = true;
+    const t0 = normT($('#c-t0').value), t1 = normT($('#c-t1').value);
+    if (t0 && t1) { e.t0 = t0; e.t1 = t1; } else { delete e.t0; delete e.t1; }
     ensureFellows([e]);
   });
   setComment(wk, e, comment); setRef(wk, e, ref);
@@ -1124,7 +1182,7 @@ function viewWeeks() {
   const rows = ws.map(wk => `<tr><td><b>${weekLabel(wk)}</b>${isCurrentWeek(wk) ? ' <span class="chip s7">corrente</span>' : ''}${S.weeks[wk].edited ? ' <span class="tag" style="cursor:default" title="Hai modificato questa settimana a mano">✎ modificata a mano</span>' : ''}</td><td>${S.weeks[wk].entries.length} interventi</td>
     <td style="text-align:right;white-space:nowrap"><button class="btn sm" data-act="editweek" data-wk="${wk}">✏️ Modifica programma</button> <button class="btn sm danger" data-act="delweek" data-wk="${wk}">Elimina</button></td></tr>`).join('');
   return `<h2>Settimane caricate</h2>
-    <p class="muted" style="margin:-4px 0 10px">Se il programma cambia durante la settimana puoi correggerlo a mano (anche direttamente da <b>Sale della settimana</b>) oppure ricaricare il file/la foto della stessa settimana, che la sostituisce. Se hai già fatto modifiche a mano, al caricamento ti chiedo se tenere la tua versione.</p>
+    <p class="muted" style="margin:-4px 0 10px">Se il programma cambia durante la settimana puoi correggerlo a mano (anche direttamente da <b>Sale della settimana</b>) oppure ricaricare il PDF/file/la foto della stessa settimana (il PDF sostituisce solo i giorni che contiene; file e foto sostituiscono tutta la settimana). Se hai già fatto modifiche a mano, al caricamento ti chiedo se tenere la tua versione.</p>
     <div class="tbl-wrap"><table><tbody>${rows || '<tr><td>Nessuna settimana.</td></tr>'}</tbody></table></div>`;
 }
 const EMPTY = {day: 0, sala: '', period: 'AM', procedure: '', operator: '', fellows: []};
@@ -1132,6 +1190,7 @@ function editorRow(e) {
   return `<tr><td><select class="e-day">${DAYS_S.map((d, i) => `<option value="${i}" ${i == e.day ? 'selected' : ''}>${d}</option>`).join('')}</select></td>
     <td><input class="e-sala" value="${esc(e.sala)}"></td>
     <td><select class="e-per"><option value="AM" ${e.period === 'AM' ? 'selected' : ''}>Mattina</option><option value="PM" ${e.period === 'PM' ? 'selected' : ''}>Pomeriggio</option></select></td>
+    <td style="white-space:nowrap"><input class="e-t0" type="time" style="width:92px" value="${esc(hasTime(e) ? normT(e.t0) : '')}"> <input class="e-t1" type="time" style="width:92px" value="${esc(hasTime(e) ? normT(e.t1) : '')}"></td>
     <td><input class="e-proc" value="${esc(e.procedure)}"></td>
     <td><input class="e-op" value="${esc(e.operator)}"></td>
     <td><input class="e-fel" value="${esc((e.fellows || []).join(', '))}" placeholder="Nome1, Nome2"></td>
@@ -1139,14 +1198,19 @@ function editorRow(e) {
 }
 function editorHTML(entries) {
   const sorted = [...entries].sort((a, b) => a.day - b.day || String(a.sala).localeCompare(String(b.sala)) || (a.period === b.period ? 0 : a.period === 'AM' ? -1 : 1));
-  return `<div class="tbl-wrap"><table class="ed"><thead><tr><th>Giorno</th><th>Sala</th><th>Turno</th><th>Intervento</th><th>Op.</th><th>Fellow (separati da virgola)</th><th></th></tr></thead><tbody>${sorted.map(editorRow).join('')}</tbody></table></div>
+  return `<div class="tbl-wrap"><table class="ed"><thead><tr><th>Giorno</th><th>Sala</th><th>Turno</th><th>Orario (inizio – fine, facoltativo)</th><th>Intervento</th><th>Op.</th><th>Fellow (separati da virgola)</th><th></th></tr></thead><tbody>${sorted.map(editorRow).join('')}</tbody></table></div>
     <p><button class="btn sm" data-act="ed-add">+ Aggiungi riga</button></p>`;
 }
 function readEditor(root) {
-  return [...root.querySelectorAll('tbody tr')].map(tr => ({
-    id: uid(), day: +$('.e-day', tr).value, sala: $('.e-sala', tr).value.trim(), period: $('.e-per', tr).value,
-    procedure: canonProc($('.e-proc', tr).value), operator: normOp($('.e-op', tr).value), fellows: parseFellows($('.e-fel', tr).value)
-  })).filter(e => e.procedure);
+  return [...root.querySelectorAll('tbody tr')].map(tr => {
+    const e = {
+      id: uid(), day: +$('.e-day', tr).value, sala: $('.e-sala', tr).value.trim(), period: $('.e-per', tr).value,
+      procedure: canonProc($('.e-proc', tr).value), operator: normOp($('.e-op', tr).value), fellows: parseFellows($('.e-fel', tr).value)
+    };
+    const t0 = normT($('.e-t0', tr).value), t1 = normT($('.e-t1', tr).value);
+    if (t0 && t1) { e.t0 = t0; e.t1 = t1; }
+    return e;
+  }).filter(e => e.procedure);
 }
 function ensureFellows(entries) {
   const added = [];
@@ -1254,14 +1318,16 @@ function parseSheet(ws, sheetName) {
       const t = txt(r, c); if (!t) continue;
       if (/^aprem/i.test(t)) { const k = h.d + '|' + sala; apr[k] = Math.min(apr[k] ?? 1e9, r); continue; }
       for (const line of t.split(/\r?\n/)) {
-        const l = line.trim(); if (!l) continue;
+        let l = line.trim(); if (!l) continue;
+        let tm = null; const tmm = /\s*@\s*(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})\s*$/.exec(l);   // orario facoltativo in coda: "… -- Nome @08:00-08:45"
+        if (tmm && toMin(tmm[1]) !== null && toMin(tmm[2]) !== null) { tm = {t0: normT(tmm[1]), t1: normT(tmm[2])}; l = l.slice(0, tmm.index).trim(); }
         const m = LINE_RE.exec(l);
         if (!m) { if (/[()\-–—]/.test(l) && warnings.length < 8) warnings.push(`Riga non riconosciuta (${DAYS_S[h.d]}, sala ${sala}): "${l}"`); continue; }
-        found.push({r, day: h.d, sala, procedure: normProc(m[1]), operator: normOp(m[2]), fellows: m[3].split(/[\/,+&]/).map(s => s.trim()).filter(Boolean).map(n => parseFellows(n)[0])});
+        found.push({r, day: h.d, sala, procedure: normProc(m[1]), operator: normOp(m[2]), fellows: m[3].split(/[\/,+&]/).map(s => s.trim()).filter(Boolean).map(n => parseFellows(n)[0]), ...(tm || {})});
       }
     }
   }
-  const entries = found.map(x => ({id: uid(), day: x.day, sala: x.sala, period: apr[x.day + '|' + x.sala] !== undefined && x.r >= apr[x.day + '|' + x.sala] ? 'PM' : 'AM', procedure: x.procedure, operator: x.operator, fellows: x.fellows}));
+  const entries = found.map(x => ({id: uid(), day: x.day, sala: x.sala, period: apr[x.day + '|' + x.sala] !== undefined && x.r >= apr[x.day + '|' + x.sala] ? 'PM' : 'AM', procedure: x.procedure, operator: x.operator, fellows: x.fellows, ...(x.t0 ? {t0: x.t0, t1: x.t1} : {})}));
   if (!entries.length) warnings.push('Nessun intervento trovato in questo foglio.');
   return {week_start: wkStart, entries, warnings};
 }
@@ -1271,6 +1337,139 @@ async function readExcel(file) {
   const out = [];
   for (const sn of wb.SheetNames) { const r = parseSheet(wb.Sheets[sn], sn); if (r) { r.name = `${file.name} › ${sn}`; out.push(r); } }
   if (!out.length) throw new Error('Nessun foglio con l\'intestazione "WEEK gg/mm/aaaa" e i giorni della settimana trovato.');
+  return out;
+}
+
+/* ---------- lettura diretta del PDF "Operating Theatre Schedule" (sul dispositivo, senza AI e senza inviare nulla) ---------- */
+const PDFJS_VER = '3.11.174', PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/' + PDFJS_VER + '/';
+const PDFJS_SRI = 'sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==';
+const isPDF = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+function loadPDFJS() {
+  if (window.pdfjsLib) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = PDFJS_BASE + 'pdf.min.js'; s.integrity = PDFJS_SRI; s.crossOrigin = 'anonymous';
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js'; res(); };
+    s.onerror = () => rej(new Error('Impossibile caricare il lettore PDF (serve internet, almeno la prima volta).'));
+    document.head.appendChild(s);
+  });
+}
+/* nome inglese del PDF → nome usato nell'app (se non lo riconosco lo lascio com'è e avviso) */
+/* Il testo viene prima ripulito (minuscolo, senza punti, "-" e "/" come spazi): "T.U.R.-B.T." → "tur bt".
+   L'ORDINE conta: le voci più specifiche stanno prima (es. "nephroureterectomy" prima di "nephrectomy",
+   "cystoprostatectomy" prima di "prostatectomy", "ureteroscopy with JJ" è un'ureteroscopia). */
+const PDF_PROC = [
+  [/cystectom|cystoprostatectom|bladder removal/, 'Cystectomy'],
+  [/nephro ?ureterectom|nephroureter|\bnu\b ?(robotic|lap)/, 'Nephroureterectomy'],
+  [/(partial|nephron sparing|nephron-sparing|tumou?r enucleation).*(nephrectom|kidney)|^rapn\b|\brapn\b|\bpn\b|partial nephrectom|kidney.*partial|heminephrectom/, 'Partial nephrectomy'],
+  [/radical nephrectom|simple nephrectom|\bnephrectom|^rn\b/, null],   // deciso sotto (aperta / coelio / semplice)
+  [/radical prostatectom|prostatectom|\brarp\b|\bralp\b|\brarp\b|\brp\b|\blrp\b|\bolrp\b|prostate removal/, 'Radical prostatectomy'],
+  [/biops/, 'Biopsy'],
+  [/turbt|\btur ?bt\b|\bturb\b|\btur ?v\b|\bturv\b|bladder tum|resection of (the )?bladder|bladder resection|\btumou?r resection\b.*bladder/, 'TURBT'],
+  [/\bturp\b|\btur ?p\b|resection of (the )?prostate|prostate resection/, 'TURP'],
+  [/holep|holmium.*enucleation|laser enucleation|thulep|\bhol ?ep\b/, 'HoLEP'],
+  [/rezum|water vapou?r/, 'Rezum'],
+  [/hifu|high intensity focus/, 'HIFU'],
+  [/cryo/, 'Cryotherapy'],
+  [/brachy|curie|seed implant/, 'Brachytherapy'],
+  [/electroporation|\bire\b/, 'IRE'],
+  [/ureteroscop|\burs\b|\brirs\b|retrograde intrarenal|flexible ureteroscop/, 'Ureteroscopy'],
+  [/pcnl|percutaneous nephrolitho|percutaneous nephrostolitho|\bnlpc\b/, 'PCNL'],
+  [/lithotrip|litholapaxy|\beswl\b|stone crushing/, 'Lithotripsy'],
+  [/ureteral reimplant|ureteric reimplant|ureteroneocystostomy|ureteroneocystotomy|\bboari\b|psoas hitch|reimplantation|neocystostomy/, 'Ureteral reimplantation'],
+  [/pyeloplast|\bpuj\b|pelvi ?ureteric junction|pelviureteric|ureteropelvic junction|\bupj\b|junction/, 'Pyeloplasty'],
+  [/\bjj\b|double ?j\b|ureteral stent|ureteric stent|stent/, 'JJ stent'],
+  [/phimosis|circumcision|prepuc|preputi|frenulo|frenuloplast/, 'Phimosis'],
+  [/botox|botulinum|onabotulinum/, 'Botox'],
+  [/hydrocel/, 'Hydrocele'],
+  [/epididymal cyst|spermatocel|epididymal/, 'Epididymal cyst'],
+  [/urethroplast/, 'Urethroplasty'],
+  [/urethrotom|optical urethrotomy|\bdvIU\b|\bdviu\b|direct vision internal/, 'Urethrotomy'],
+  [/artificial urinary sphincter|\baus\b|sphincter/, 'Sphincter'],
+  [/sling|\btvt\b|\btot\b|midurethral|mid urethral|bandelette/, 'Sling'],
+  [/colporrh|prolapse|cystocele|rectocele|colposuspension/, 'Colporrhaphy'],
+  [/vasectom/, 'Vasectomy'],
+  [/orchi(d)?ectom|orchiectom/, 'Orchiectomy'],
+  [/varicocel/, 'Varicocelectomy'],
+  [/penile prosthes|penile implant|inflatable prosthes/, 'Penile prosthesis'],
+  [/nephrostom/, 'Nephrostomy'],
+  [/cystoscop/, 'Cystoscopy'],
+  [/bladder neck incision|\bbni\b/, 'Bladder neck incision'],
+  [/cystostom|suprapubic cath/, 'Cystostomy']
+];
+const PDF_NEPHRECTOMY = key => /\bopen\b|\blumbotom|ouverte/.test(key) ? 'Open nephrectomy' : /robot|lapar|laparoscop|coelio|\bral\b|\blrn\b|\brrn\b/.test(key) ? 'Laparoscopic nephrectomy' : 'Nephrectomy';
+const pdfKey = s => String(s || '').toLowerCase().replace(/\./g, '').replace(/[-–—_/]/g, ' ').replace(/\s+/g, ' ').trim();
+function mapPdfProc(raw) {
+  const key = pdfKey(raw), hit = PDF_PROC.find(([re]) => re.test(key));
+  if (!hit) return null;
+  return hit[1] === null ? PDF_NEPHRECTOMY(key) : hit[1];
+}
+const stripTitle = s => String(s || '').replace(/\b(dr|prof|professor|pr|mr|mrs|ms|doctor)\b\.?\s+/gi, '').trim();
+const hhmm = (h, m, ap) => { h = +h; if (ap) { ap = ap.toLowerCase(); if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0; } return p2(h) + ':' + m; };
+const TIME_RANGE = /^(\d{1,2})[:.](\d{2})\s*([ap]m)?\s*(?:[–—-]|to)\s*(\d{1,2})[:.](\d{2})\s*([ap]m)?$/i;
+const MONTHS_EN = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
+const DAYS_EN = {mon: 0, tue: 1, wed: 2, thu: 3, fri: 4, sat: 5, sun: 6};
+async function readPDF(file) {
+  await loadPDFJS();
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  // 1. righe di testo con posizione
+  const lines = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent(), rows = [];
+    tc.items.forEach(it => {
+      const s = String(it.str || '').trim(); if (!s) return;
+      const y = it.transform[5], x = it.transform[4];
+      let row = rows.find(r => Math.abs(r.y - y) < 3);
+      if (!row) rows.push(row = {y, items: []});
+      row.items.push({s, x});
+    });
+    rows.sort((a, b) => b.y - a.y).forEach(r => { r.items.sort((a, b) => a.x - b.x); lines.push(r.items); });
+  }
+  const text = it => it.map(i => i.s).join(' ').replace(/\s+/g, ' ').trim();
+  // 2. anno dal titolo
+  let year = null;
+  for (const l of lines) { const m = /\b(20\d{2})\b/.exec(text(l)); if (m) { year = +m[1]; break; } }
+  if (!year) throw new Error('Non trovo l\'anno nel PDF.');
+  // 3. scorri: giorno → sala → righe della tabella (colonne Time / Procedure / Surgeon / Assistants)
+  const warnings = [], byWeek = {};
+  let day = null, sala = null, cols = null, prevMonth = -1;
+  const unknown = new Set();
+  for (const l of lines) {
+    const t = text(l);
+    // "Monday, 21 December" · "Mon 21 Dec 2026" · "Monday, December 21"
+    const dm1 = /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3})/i.exec(t), dm2 = /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+([a-z]{3})[a-z]*\.?\s+(\d{1,2})\b/i.exec(t);
+    const dm = dm1 ? [0, dm1[1], dm1[2], dm1[3]] : dm2 ? [0, dm2[1], dm2[3], dm2[2]] : null;
+    if (dm) {
+      const mo = MONTHS_EN[dm[3].toLowerCase()]; if (mo === undefined) continue;
+      if (mo < prevMonth) year++; prevMonth = mo;
+      const d = new Date(Date.UTC(year, mo, +dm[2]));
+      if (((d.getUTCDay() + 6) % 7) !== DAYS_EN[dm[1].slice(0, 3).toLowerCase()]) warnings.push(`"${t}": il giorno della settimana non corrisponde alla data, controlla.`);
+      const dow = (d.getUTCDay() + 6) % 7, mon = new Date(d.getTime() - dow * 864e5);
+      day = {wk: mon.toISOString().slice(0, 10), d: dow}; sala = null; continue;
+    }
+    // "Operating Room C05 – Robotic surgery" · "Theatre 7" · "OR 5" · "Room 8"
+    const rm = /^(?:operating\s+(?:room|theat(?:re|er))|theat(?:re|er)|room|or)\b\s*[:#-]?\s*([A-Za-z]{0,2}\s?\d+)/i.exec(t);
+    if (rm) { sala = String(+/(\d+)/.exec(rm[1])[1]); continue; }
+    const HEAD = {time: 'time', procedure: 'procedure', operation: 'procedure', surgery: 'procedure', surgeon: 'surgeon', operator: 'surgeon', attending: 'surgeon', consultant: 'surgeon', assistants: 'assistant', assistant: 'assistant', fellows: 'assistant', fellow: 'assistant', residents: 'assistant'};
+    const heads = l.filter(i => HEAD[i.s.toLowerCase()]);
+    if (heads.length >= 3 && heads.some(i => HEAD[i.s.toLowerCase()] === 'time')) {
+      const pos = {}; heads.forEach(i => { pos[HEAD[i.s.toLowerCase()]] = i.x; });
+      if (pos.time !== undefined && pos.procedure !== undefined && pos.surgeon !== undefined && pos.assistant !== undefined) cols = pos;
+      continue;
+    }
+    const tm = TIME_RANGE.exec(l.filter(i => cols && i.x < cols.procedure - 2).map(i => i.s).join(' ').trim());
+    if (!tm || !cols || !day || !sala) { if (/\d{1,2}[:.]\d{2}\s*(?:[ap]m)?\s*(?:[–—-]|to)/i.test(t)) warnings.push(`Riga non riconosciuta: "${t}"`); continue; }
+    const cell = (a, b) => l.filter(i => i.x >= a - 2 && (b === undefined || i.x < b - 2)).map(i => i.s).join(' ').trim();
+    const proc = cell(cols.procedure, cols.surgeon), surg = stripTitle(cell(cols.surgeon, cols.assistant)), ass = cell(cols.assistant);
+    const mapped = mapPdfProc(proc);
+    if (!mapped) unknown.add(proc);
+    const t0 = normT(hhmm(tm[1], tm[2], tm[3])), t1 = normT(hhmm(tm[4], tm[5], tm[6]));
+    ((byWeek[day.wk] ||= {days: new Set(), entries: []}).days.add(day.d), byWeek[day.wk].entries.push({
+      id: uid(), day: day.d, sala, period: toMin(t0) < 12 * 60 + 30 ? 'AM' : 'PM', procedure: mapped || normProc(proc),
+      operator: normOp(surg), fellows: ass.split(/\s*(?:,|;|&|\+|\/|\band\b)\s*/i).map(s => stripTitle(s)).filter(Boolean).map(n => parseFellows(n)[0]).filter(Boolean), t0, t1}));
+  }
+  unknown.forEach(u => warnings.push(`Intervento non riconosciuto, lasciato com'è: "${u}" (correggilo qui sotto se serve).`));
+  const out = Object.keys(byWeek).sort().map(wk => ({week_start: wk, entries: byWeek[wk].entries, mergeDays: [...byWeek[wk].days].sort(), warnings, name: `${file.name}`}));
+  if (!out.length) throw new Error('Nessun intervento trovato nel PDF (mi aspetto le tabelle "Time / Procedure / Surgeon / Assistants").');
   return out;
 }
 
@@ -1562,7 +1761,7 @@ async function saveBlob(blob, name, desc, accept) {
   const u = document.createElement('a'); u.href = URL.createObjectURL(blob); u.download = name; u.click();
   toast('Scaricato: ' + name);
 }
-const caseText = e => `${e.procedure}${e.operator ? ' (' + e.operator + ')' : ''}${e.fellows.length ? ' -- ' + e.fellows.join('/') : ''}`;
+const caseText = e => `${e.procedure}${e.operator ? ' (' + e.operator + ')' : ''}${e.fellows.length ? ' -- ' + e.fellows.join('/') : ''}${hasTime(e) ? ' @' + normT(e.t0) + '-' + normT(e.t1) : ''}`;
 function weekSheet(wk) {
   const w = S.weeks[wk], ws = {}, merges = [], NC = 15;
   const enc = (r, c) => XLSX.utils.encode_cell({r, c});
@@ -1637,9 +1836,10 @@ let pending = [];
 function openUpload() {
   pending = [];
   openDlg('Carica il planning', `
-    <label class="drop" id="drop" style="display:block">📊 Trascina qui il <b>file Excel</b> (.xlsx) oppure 📷 una o più <b>foto</b> del planning, o clicca per sceglierli
-      <input type="file" id="files" accept="image/*,.xlsx,.xlsm,.xls,.xlsb,.ods" multiple hidden></label>
+    <label class="drop" id="drop" style="display:block">📄 Trascina qui il <b>PDF</b> del planning (o un file Excel .xlsx, o una <b>foto</b>), oppure clicca per sceglierlo
+      <input type="file" id="files" accept="application/pdf,.pdf,image/*,.xlsx,.xlsm,.xls,.xlsb,.ods" multiple hidden></label>
     <p class="muted" style="font-size:13px">
+      <b>PDF</b> ("Operating Theatre Schedule"): letto direttamente sul tuo dispositivo, gratis, e porta con sé gli <b>orari</b>. Se il PDF copre solo alcuni giorni (es. lunedì e martedì), cambiano solo quei giorni: il resto della settimana resta com'è.<br>
       <b>Excel</b>: letto direttamente, gratis e senza errori di lettura — scaricalo da Google Sheets con <i>File → Scarica → Microsoft Excel (.xlsx)</i>. Se il file ha più schede settimanali le importa tutte.<br>
       <b>Foto</b>: lette dall'AI di Claude, richiedono la API key ${S.settings.apiKey ? '(già inserita ✓)' : '<b style="color:var(--warn)">(non ancora inserita: vai in Impostazioni)</b>'}.</p>
     <div id="up-status"></div>`);
@@ -1659,7 +1859,7 @@ const SCHEMA = {
       day: {type: 'integer', minimum: 0, maximum: 6, description: '0=Lunedì … 6=Domenica'},
       sala: {type: 'string', description: 'Numero sala, es. "5", "7", "8"'},
       period: {type: 'string', enum: ['AM', 'PM']},
-      procedure: {type: 'string', description: 'Nome intervento SENZA sigla tra parentesi, es. "HoLEP", "Biopsie", "Nephrectomie partielle"'},
+      procedure: {type: 'string', description: 'Nome intervento SENZA sigla tra parentesi, es. "HoLEP", "Biopsie", "Nephrectomie partielle" (come scritti nel foglio)'},
       operator: {type: 'string', description: 'Sigla operatore tra parentesi, senza parentesi, es. "PM", "XC", "EB"'},
       fellows: {type: 'array', items: {type: 'string'}, description: 'Fellow dopo "--", separati da "/"'}
     }, required: ['day', 'sala', 'period', 'procedure', 'operator', 'fellows']}},
@@ -1707,9 +1907,10 @@ async function processFiles(files) {
   const st = $('#up-status'); pending = [];
   const errs = [];
   for (let i = 0; i < files.length; i++) {
-    st.innerHTML = `<p><span class="spin"></span>Leggo il file ${i + 1} di ${files.length}…${isExcel(files[i]) ? '' : ' (le foto richiedono 20–60 secondi)'}</p>` + errs.map(e => `<div class="err">${esc(e)}</div>`).join('');
+    st.innerHTML = `<p><span class="spin"></span>Leggo il file ${i + 1} di ${files.length}…${isExcel(files[i]) || isPDF(files[i]) ? '' : ' (le foto richiedono 20–60 secondi)'}</p>` + errs.map(e => `<div class="err">${esc(e)}</div>`).join('');
     try {
       if (isExcel(files[i])) { pending.push(...await readExcel(files[i])); continue; }
+      if (isPDF(files[i])) { pending.push(...await readPDF(files[i])); continue; }
       if (!S.settings.apiKey) throw new Error('Per leggere le foto serve la API key (Impostazioni). Il file Excel invece funziona senza.');
       const r = await extract(files[i]);
       r.entries = (r.entries || []).map(e => ({id: uid(), day: +e.day || 0, sala: String(e.sala ?? ''), period: e.period === 'PM' ? 'PM' : 'AM', procedure: normProc(e.procedure), operator: normOp(e.operator), fellows: (e.fellows || []).map(n => parseFellows(n)[0]).filter(Boolean)}));
@@ -1736,8 +1937,8 @@ function updateStartInfo(inp) {
   const info = $('.r-info', inp.closest('section')); const v = inp.value;
   if (!v) { info.textContent = '⚠️ data mancante'; return; }
   const dow = new Date(v + 'T00:00:00Z').getUTCDay();
-  const ed = !!(S.weeks[v] && S.weeks[v].edited);
-  info.textContent = (dow !== 1 ? '⚠️ non è un lunedì · ' : '') + (S.weeks[v] ? (ed ? '⚠️ settimana già presente, modificata a mano' : '⚠️ settimana già presente: verrà sostituita') : 'nuova settimana');
+  const ed = !!(S.weeks[v] && S.weeks[v].edited), md = (pending[+inp.closest('section').dataset.i] || {}).mergeDays;
+  info.textContent = (dow !== 1 ? '⚠️ non è un lunedì · ' : '') + (S.weeks[v] ? (md ? `settimana già presente: cambio solo ${md.map(d => DAYS_S[d]).join(', ')}, gli altri giorni restano` + (ed ? ' (la settimana ha modifiche a mano)' : '') : ed ? '⚠️ settimana già presente, modificata a mano' : '⚠️ settimana già presente: verrà sostituita') : 'nuova settimana');
   const wrap = $('.r-keepwrap', inp.closest('section')), keep = $('.r-keep', wrap);
   wrap.style.display = ed ? '' : 'none';
   if (ed && wrap.dataset.init !== v) { keep.checked = true; wrap.dataset.init = v; }   // di default NON sovrascrive
@@ -1749,9 +1950,11 @@ function saveUpload() {
   let n = 0, skipped = 0; const added = [];
   secs.forEach(s => {
     if ($('.r-keep', s).checked) { skipped++; return; }
-    const wk = $('.r-start', s).value, entries = readEditor($('.r-ed', s));
+    const wk = $('.r-start', s).value, entries = readEditor($('.r-ed', s)), md = (pending[+s.dataset.i] || {}).mergeDays, old = S.weeks[wk];
     added.push(...ensureFellows(entries));
-    S.weeks[wk] = {start: wk, entries, adj: (S.weeks[wk] && S.weeks[wk].adj) || {}}; n++;
+    if (md && old) S.weeks[wk] = {...old, entries: old.entries.filter(e => !md.includes(e.day)).concat(entries)};   // PDF parziale: cambiano solo i suoi giorni
+    else S.weeks[wk] = {start: wk, entries, adj: (old && old.adj) || {}};
+    n++;
     selWeek = wk;
   });
   save(); closeDlg(); tab = 'home'; selWeek = currentWeekKey(); render();
@@ -1899,6 +2102,7 @@ const uiBusy = () => dlg().open || /^(INPUT|TEXTAREA|SELECT)$/.test((document.ac
 function applyData(d) {
   const empty = {fellows: [], weeks: {}, major: [], done: {}, cc: {}, refs: {}, notes: [], me: 'Armando'};
   SYNC_KEYS.forEach(k => S[k] = clone(d[k]) ?? empty[k]);
+  migrateNames(S);
   applyingSync = true; save(); applyingSync = false;
   if (!S.weeks[selWeek]) selWeek = currentWeekKey();
 }
@@ -2103,7 +2307,7 @@ document.addEventListener('input', ev => { if (ev.target.id === 'pt-q') { ptQ = 
 document.addEventListener('toggle', ev => { if (ev.target.id === 'nd-det') notDoneOpen = ev.target.open; }, true);
 document.addEventListener('dragover', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.add('over'); } });
 document.addEventListener('dragleave', ev => { const d = ev.target.closest('#drop'); if (d) d.classList.remove('over'); });
-document.addEventListener('drop', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.remove('over'); processFiles([...ev.dataTransfer.files].filter(f => f.type.startsWith('image/') || isExcel(f))); } });
+document.addEventListener('drop', ev => { const d = ev.target.closest('#drop'); if (d) { ev.preventDefault(); d.classList.remove('over'); processFiles([...ev.dataTransfer.files].filter(f => f.type.startsWith('image/') || isExcel(f) || isPDF(f))); } });
 
 startSync();
 render();
